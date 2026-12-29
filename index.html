@@ -156,11 +156,50 @@ footer{font-size:.82rem;line-height:1.6}
 @keyframes loadFill{from{width:0}to{width:100%}}
 .stat.pulse{animation:apPulse 1.2s ease 2;border-color:var(--gold)}
 @keyframes apPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07);background:#fdf3d0}}
+
+/* ===== tema cinza claro (padrão) + versão escura ===== */
+:root{--bg:#eceff1;--card:#ffffff;--ink:#1f2933;--muted:#5b6b76;--line:#d7dee3;
+  --shadow:0 2px 10px rgba(31,41,51,.08)}
+body{background:var(--bg)}
+.card,.stat{box-shadow:0 1px 4px rgba(31,41,51,.06),0 6px 18px rgba(31,41,51,.05)}
+.kv div{background:#eef2f0}
+.tag{background:#e8ecef;border-color:var(--line)}
+.bar,.relbar{background:#dde3e7}
+.choice,.party{background:#fff}
+.btn.ghost{background:#fff}
+input[type=text],select,textarea{background:#fff}
+.tabs{background:#ffffff}
+.modal .box{background:var(--card)}
+body.dark{--bg:#14181c;--card:#1e242a;--ink:#e8edf0;--muted:#a7b4bc;--line:#333d45;
+  --green:#2e9e5b;--green2:#37b368;--gold:#d9a514;--gold2:#e8c96a;--blue:#5aa7c7;--red:#d96a5a;--ok:#37b368}
+body.dark .topbar{background:linear-gradient(180deg,#0d2417,#12351f);color:#f2e9cf}
+body.dark .card,body.dark .stat{box-shadow:0 1px 4px rgba(0,0,0,.35),0 6px 18px rgba(0,0,0,.25)}
+body.dark .kv div{background:#262f37}
+body.dark .tag{background:#2a333b;border-color:var(--line);color:var(--ink)}
+body.dark .bar,body.dark .relbar{background:#333d45}
+body.dark .choice,body.dark .party{background:#242c33;color:var(--ink)}
+body.dark .choice:active{background:#2c3626}
+body.dark .btn.ghost{background:#242c33;color:#7fd6a4;border-color:#2e9e5b}
+body.dark input[type=text],body.dark select,body.dark textarea{background:#242c33;color:var(--ink);border-color:var(--line)}
+body.dark .tabs{background:#1a2026;border-top-color:#8a6d1f}
+body.dark .tabs button{color:var(--muted)}
+body.dark .tabs button.on{color:#7fd6a4}
+body.dark .toast{background:#12351f;color:#eaf5ec}
+body.dark .toast.warn{background:#5a3c10}
+body.dark .stat.pulse{background:#3a3418}
+body.dark footer{color:var(--muted)}
+body.dark .modal{background:rgba(0,0,0,.65)}
+/* tutorial */
+.tutbar{height:8px;background:#dde3e7;border-radius:99px;overflow:hidden;margin:14px 0 6px}
+body.dark .tutbar{background:#333d45}
+.tutbar i{display:block;height:100%;background:linear-gradient(90deg,var(--green2),var(--gold2));border-radius:99px;transition:width .35s}
+.tuticon{font-size:2.6rem;display:block;text-align:center;margin:6px 0}
 </style>
 </head>
 <body>
 <header class="topbar">
   <button class="helpbtn" onclick="showHelp()" aria-label="Ajuda">?</button>
+  <button class="helpbtn" id="themeBtn" onclick="toggleTheme()" aria-label="Alternar tema claro/escuro" style="margin-right:8px">🌙</button>
   <h1>🏛️ Câmara<span class="sim">Sim</span></h1>
   <p>Simulador de vereador em início de mandato — Câmara Municipal fictícia</p>
 </header>
@@ -460,7 +499,7 @@ function startGame(){
   for(let i=0;i<9;i++){const ap=pick(PARTIES);const aut=pick(S.npcs.filter(n=>n.partyId===ap.id))||{nome:"Colega"};S.queue.push(genProject(ap.id,aut.nome));}
   buildPauta();
   tab="plenario"; toast("🏛️ Primeira sessão do mandato! Examine a pauta, defenda seus projetos e vote. Você tem 5 pontos de articulação (🤝) por sessão.");
-  save(); render();
+  save(); render(); showTutorial(0);
 }
 function weekOf(){return Math.ceil(S.session/3);}
 function dayOf(){return ["segunda-feira","terça-feira","quarta-feira"][(S.session-1)%3];}
@@ -1059,6 +1098,46 @@ function renderSetup(){
 function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=party(id).bloco;renderSetup();}
 function tryStart(){setup.nome=$("suName").value;if(setup.partyId)startGame();}
 function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
+const TUTORIAL=[
+ {icon:"🗳️",title:"Bem-vindo ao mandato!",body:"Você é vereador(a) em início de mandato numa Câmara fictícia de <b>38 cadeiras e 6 partidos</b>. São <b>12 semanas, 3 sessões por semana</b> (segunda, terça e quarta) — 36 sessões até a eleição.<br><br>Seu objetivo: aprovar leis, cuidar da <b>aprovação do eleitorado</b> e terminar bem avaliado para se <b>reeleger</b>. A chance de reeleição fica sempre visível no painel."},
+ {icon:"🏛️",title:"A sessão e a pauta",body:"Cada sessão tem uma <b>pauta com até 2 projetos</b>. Esgotou a pauta, a sessão encerra e começa o próximo dia — uma tela de transição mostra a troca e restabelece sua articulação.<br><br>Projeto aprovado no <b>1º turno</b> volta na sessão seguinte; aprovado no <b>2º turno</b>, vira lei. Rejeitado, sai da fila."},
+ {icon:"🧑‍🤝‍🧑",title:"Faltas, abstenções e maioria",body:"Aprova a <b>maioria dos presentes</b>: vereadores faltam esporadicamente, e as faltas <b>abaixam o número de votos necessários</b> (casa cheia = 20). Projetos especiais pedem 2/3 dos presentes.<br><br>Indecisos <b>se abstêm</b> — abstenção conta como presente, mas não ajuda a aprovar. Antes de votar, o card mostra presentes, ausentes, prévia de votos e abstenções estimadas."},
+ {icon:"🎤",title:"Discursos: cada um defende o seu",body:"Nos <b>seus projetos</b> (ou coautorias), você escolhe o discurso de defesa entre 4 tons — técnico, popular, conciliação e ideológico — com texto feito para aquele projeto. O tom certo move votos e aprovação.<br><br>Nos projetos dos colegas, <b>quem defende é o autor</b>. A pauta também traz projetos <b>🌶️ polêmicos</b> e inofensivos, de voto imprevisível, e projetos <b>🏛️ do prefeito</b>, que mobilizam a base do governo."},
+ {icon:"🧩",title:"Blocos partidários",body:"Os blocos são <b>preestabelecidos</b> pela semelhança das pautas: <b>Bloco da Gestão</b> (PGM + PLE, base do governo) e <b>Bloco dos Direitos e do Ambiente</b> (PTD + PVA, oposição). PDC e UDB ficaram <b>sem bloco</b> e votam projeto a projeto.<br><br>Colegas de bloco tendem a aprovar projetos do bloco; o bloco contrário tende a rejeitar. É <b>tendência probabilística</b>, não certeza — lobby e discurso viram votos."},
+ {icon:"🤝",title:"Articulação: seus 5 pontos",body:"Você tem <b>5 pontos de articulação 🤝 por sessão</b>, restabelecidos a cada dia. Gaste na aba <b>Articulação</b> e na fila de projetos: conversar com partidos, pedir apoio a um projeto, firmar parcerias com vereadores e pedir <b>coautoria</b>.<br><br>Relação melhor com um partido = mais votos dele nas suas pautas."},
+ {icon:"🙏",title:"Pedidos de voto e créditos",body:"Antes de algumas votações, o autor te aborda no corredor pedindo seu voto. Você responde <b>sim, talvez ou não</b>.<br><br><b>Prometer e cumprir</b> gera um <b>crédito de voto</b> com o partido dele, cobrado automaticamente no seu próximo projeto. <b>Quebrar a palavra</b> custa relação e reputação. E apoiar projeto <b>fora da sua base ideológica</b> mexe com sua aprovação — sua base está de olho."},
+ {icon:"📄",title:"Seus projetos e a imprensa",body:"Na aba <b>Projetos</b>, apresente <b>1 projeto seu por semana</b> e faça lobby antes de ele ir à pauta. Não dá para protocolar duplicado: se já existe um igual, o jogo sugere virar <b>coautor</b> do existente.<br><br>Ao fim de cada semana, a <b>coletiva de imprensa</b> testa suas respostas — elas mexem com aprovação e parcerias. O jogo <b>salva sozinho</b> neste aparelho. Bom mandato!"}
+];
+let tutStep=0;
+function showTutorial(step){
+  tutStep=step||0;
+  const t=TUTORIAL[tutStep], last=tutStep===TUTORIAL.length-1;
+  $("modal").innerHTML="<div class='modal'><div class='box'>"
+    +"<span class='tuticon'>"+t.icon+"</span>"
+    +"<h2 style='text-align:center'>"+t.title+"</h2>"
+    +"<p>"+t.body+"</p>"
+    +"<div class='tutbar'><i style='width:"+Math.round((tutStep+1)/TUTORIAL.length*100)+"%'></i></div>"
+    +"<p class='small muted' style='text-align:center'>Tutorial · passo "+(tutStep+1)+" de "+TUTORIAL.length+"</p>"
+    +"<div class='btnrow'>"
+    +(tutStep>0?"<button class='btn ghost' onclick='showTutorial("+(tutStep-1)+")'>← Anterior</button>":"")
+    +(last?"<button class='btn gold' onclick='closeTutorial()'>🏛️ Começar o mandato</button>"
+          :"<button class='btn gold' onclick='showTutorial("+(tutStep+1)+")'>Próximo →</button>")
+    +"</div>"
+    +(last?"":"<div class='btnrow'><button class='btn ghost' onclick='closeTutorial()'>Pular tutorial</button></div>")
+    +"</div></div>";
+}
+function closeTutorial(){$("modal").innerHTML="";if(S)render();}
+function applyTheme(){
+  let dark=false;
+  try{dark=localStorage.getItem("camaraSimTheme")==="dark";}catch(e){}
+  document.body.classList.toggle("dark",dark);
+  const b=$("themeBtn"); if(b)b.textContent=dark?"☀️":"🌙";
+}
+function toggleTheme(){
+  const dark=!document.body.classList.contains("dark");
+  try{localStorage.setItem("camaraSimTheme",dark?"dark":"light");}catch(e){}
+  applyTheme();
+}
 function showHelp(){
   $("modal").innerHTML="<div class='modal'><div class='box'><h2>❓ Como jogar</h2>"
   +"<p><b>Objetivo:</b> terminar as 12 semanas (36 sessões) bem avaliado e se reeleger.</p>"
@@ -1069,7 +1148,7 @@ function showHelp(){
   +"<p><b>Pedidos de voto:</b> antes de algumas votações, o autor (ou o líder do governo, nos projetos do prefeito) pede seu voto. Prometer e cumprir gera crédito cobrado no seu próximo projeto; quebrar a palavra custa relação. Apoiar projeto fora da sua base ideológica mexe com sua aprovação. A pauta também traz projetos polêmicos e inofensivos — barulho garantido, voto imprevisível.</p>"
   +"<p><b>Imprensa:</b> ao fim de cada semana, responda à coletiva — afeta aprovação e parcerias.</p>"
   +"<p><b>Reeleição:</b> aprovação, leis, presença e articulação contam. O jogo salva sozinho neste aparelho.</p>"
-  +"<div class='btnrow'><button class='btn gold' onclick='closeModal()'>Entendi</button></div></div></div>";
+  +"<div class='btnrow'><button class='btn ghost' onclick='showTutorial(0)'>🎓 Ver o tutorial</button><button class='btn gold' onclick='closeModal()'>Entendi</button></div></div></div>";
 }
 function closeModal(){$("modal").innerHTML="";}
 function render(){
@@ -1087,6 +1166,7 @@ function render(){
   $("app").innerHTML=h;
   window.scrollTo(0,0);
 }
+applyTheme();
 render();
 </script>
 </body>
