@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PlenárioSim — Simulador de Câmara Municipal</title>
+<title>CâmaraSim — Simulador de Câmara Municipal</title>
 <style>
 :root{
   --bg:#f4f1e8; --card:#fffdf7; --ink:#22303a; --muted:#68757d; --line:#ddd3bd;
@@ -89,17 +89,67 @@ table{font-size:.84rem}td,th{padding:7px 4px}
 .kv{grid-template-columns:repeat(2,1fr)}
 .card h2{font-size:1.08rem}
 }
+
+/* ===== leitura e layout (v2) ===== */
+:root{--muted:#52616b;--ink:#1e2b33;--line:#ddd2b8}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:inherit;letter-spacing:-.01em;line-height:1.25}
+p{margin:.55em 0}
+.topbar{padding:16px 18px 13px}
+.topbar h1{font-size:1.55rem;font-weight:800}
+.topbar p{font-size:.9rem;font-style:normal;opacity:.92}
+.wrap{max-width:880px;padding:16px 14px 96px}
+.card{padding:18px;border-radius:16px;margin:14px 0;box-shadow:0 1px 4px rgba(60,50,20,.07),0 6px 18px rgba(60,50,20,.05)}
+.card h2{font-size:1.18rem;font-weight:750;margin-bottom:10px}
+.card h3{font-size:.98rem;font-weight:700;margin:18px 0 8px}
+.muted{font-size:.92rem}
+.small{font-size:.86rem}
+.stat{padding:11px 8px;border-radius:14px}
+.stat b{font-size:1.22rem;font-weight:800}
+.stat span{font-size:.68rem;font-weight:600}
+.btn{font-weight:650;padding:13px 18px;border-radius:12px;box-shadow:0 2px 6px rgba(20,60,35,.18)}
+.btn.small{font-size:.86rem;padding:9px 12px}
+.choice{line-height:1.55;padding:14px 15px;border-radius:14px;font-size:.97rem}
+.choice:active{border-color:var(--gold);background:#fdf8ea}
+.chip,.tag{font-weight:650;font-size:.76rem}
+.tag{background:#f3ecd7}
+.kv div{padding:10px 12px;border-radius:12px}
+.kv b{font-size:1.05rem}
+table{font-size:.92rem}
+th{font-size:.74rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+td,th{padding:9px 7px;vertical-align:middle}
+.toast{line-height:1.6;padding:14px 16px;border-radius:14px}
+.tabs{padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(60,50,20,.08)}
+.tabs button{font-size:.8rem;font-weight:650;padding:9px 2px 11px}
+.tabs .ic{font-size:1.3rem;margin-bottom:2px}
+input[type=text],select,textarea{font-size:1rem;line-height:1.4;border-radius:12px}
+label{font-weight:650}
+.party{border-radius:16px;padding:15px}
+.party p{line-height:1.5}
+.modal .box{line-height:1.6;border-radius:18px;padding:22px}
+footer{font-size:.82rem;line-height:1.6}
+@media(max-width:560px){
+  body{font-size:16px}
+  .wrap{padding:12px 10px 96px}
+  .card{padding:15px 14px;margin:12px 0}
+  .card h2{font-size:1.1rem}
+  .topbar h1{font-size:1.35rem}
+  .btn.small{font-size:.82rem;padding:9px 8px}
+  table{font-size:.86rem}
+  td,th{padding:8px 4px}
+}
 </style>
 </head>
 <body>
 <header class="topbar">
   <button class="helpbtn" onclick="showHelp()" aria-label="Ajuda">?</button>
-  <h1>🏛️ Plenário<span class="sim">Sim</span></h1>
+  <h1>🏛️ Câmara<span class="sim">Sim</span></h1>
   <p>Simulador de vereador em início de mandato — Câmara Municipal fictícia</p>
 </header>
 <main class="wrap" id="app"></main>
 <footer>
-  PlenárioSim é um jogo de ficção. Partidos, blocos, vereadores e projetos são inventados; qualquer semelhança com pessoas ou partidos reais é coincidência.
+  CâmaraSim é um jogo de ficção. Partidos, blocos, vereadores e projetos são inventados; qualquer semelhança com pessoas ou partidos reais é coincidência.
   Os posicionamentos partidários são inspirados, de forma genérica, no espectro político de câmaras municipais brasileiras.
 </footer>
 <div id="modal"></div>
