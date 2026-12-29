@@ -63,7 +63,7 @@ label{font-weight:bold;display:block;margin:12px 0 5px}
 .choice:hover{border-color:var(--gold)}
 .choice b{color:var(--green)}
 .placar{font-size:2rem;font-weight:bold;text-align:center;margin:8px 0}
-.placar .sim{color:var(--ok)} .placar .nao{color:var(--red)}
+.placar .sim{color:var(--ok)} .placar .nao{color:var(--red)} .placar .abst{color:#8a7a3a;font-size:.62em}
 table{width:100%;border-collapse:collapse;font-size:.92rem;table-layout:fixed}
 td,th{overflow-wrap:break-word}
 table .btn{max-width:100%}
@@ -78,7 +78,7 @@ footer{max-width:920px;margin:0 auto;padding:0 14px 100px;color:var(--muted);fon
 .modal .box{background:var(--card);border-radius:16px;max-width:640px;width:100%;padding:20px;line-height:1.55}
 .helpbtn{float:right;background:none;border:2px solid var(--gold2);color:#f7efd2;border-radius:99px;width:38px;height:38px;font-size:1.1rem;cursor:pointer}
 @media(max-width:560px){
-.topbar h1{font-size:1.3rem}.placar{font-size:1.7rem}
+.topbar h1{font-size:1.3rem}.placar{font-size:1.45rem}
 .wrap{padding:10px 8px 90px}.card{padding:13px 11px}
 .btnrow .btn{min-width:0;flex:1 1 42%;padding:12px 8px}
 .btn.small{padding:8px 7px;font-size:.8rem;line-height:1.25}
@@ -446,7 +446,7 @@ function startGame(){
     session:1,approval:52,execSupport:50+(b?b.exec:0),ap:5,presentedThisWeek:false,
     relations:{},npcs:genNPCs(p.id),queue:[],pauta:[],pautaObjs:{},pautaIdx:0,phase:"pauta",
     lastResult:null,pressQ:null,pressIdx:0,speechLog:"",
-    credits:{},usedTitles:[],sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
+    credits:{},usedTitles:[],absent:[],sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
     log:["Mandato iniciado. Boa sorte, vereador(a)!"],finished:false,term:1};
   for(const q of PARTIES){
     let r=q.id===p.id?35:0;
@@ -472,6 +472,15 @@ function buildPauta(){
   for(const pr of chosen) S.pautaObjs[pr.id]=pr;
   S.queue=S.queue.filter(p=>!S.pauta.includes(p.id));
   S.pautaIdx=0; S.phase="pauta"; S.speechLog=""; S.sessStats={voted:0,approved:0,laws:0};
+  /* faltas esporádicas da sessão: 0 a 5 vereadores ausentes */
+  const roll=Math.random();
+  const nAbsent=roll<0.15?0:roll<0.40?1:roll<0.70?2:roll<0.90?3:roll<0.97?4:5;
+  const pool=[...S.npcs]; S.absent=[];
+  for(let i=0;i<nAbsent&&pool.length;i++){
+    const idx=Math.floor(Math.random()*pool.length);
+    const n=pool.splice(idx,1)[0];
+    S.absent.push({nome:n.nome,partyId:n.partyId});
+  }
 }
 function findProj(id){return (S.pautaObjs&&S.pautaObjs[id])||S.queue.find(p=>p.id===id);}
 function pautaObjs(){return S.pauta.map(id=>S.pautaObjs[id]).filter(Boolean);}
@@ -480,7 +489,7 @@ function currentProj(){const o=pautaObjs();return o[S.pautaIdx]||null;}
 /* ============ MODELO DE VOTAÇÃO ============ */
 function voteProb(proj,partyId){
   const p=party(partyId);
-  let prob=0.48-Math.abs(proj.lean-p.ideol)*0.13+(p.afin[proj.theme]||0)*0.07;
+  let prob=0.62-Math.abs(proj.lean-p.ideol)*0.11+(p.afin[proj.theme]||0)*0.07;
   prob+=(S.relations[partyId]||0)/220;
   if(proj.authorParty===partyId) prob+=0.18;
   if(partyId===S.partyId) prob+=0.10;
@@ -496,12 +505,40 @@ function voteProb(proj,partyId){
   prob-=Math.max(0,proj.cost-6)*0.012;
   return clamp(prob,0.04,0.96);
 }
+function presentCount(){return 38-((S.absent||[]).length);}
+function isAbsent(n){return (S.absent||[]).some(a=>a.nome===n.nome);}
+function abstainProb(proj,partyId,pSim){
+  const p=party(partyId);
+  let pa=0.05+(1-Math.abs(pSim-0.5)*2)*0.17;      /* indeciso se abstém */
+  if(proj.polemico)pa+=0.06;                       /* polêmico: foge do voto */
+  const authorBloc=blocOf(proj.authorParty);
+  if(authorBloc&&p.bloco&&p.bloco!==authorBloc&&(p.afin[proj.theme]||0)>0)pa+=0.05; /* bloco contra, tema a favor */
+  if(authorBloc&&p.bloco===authorBloc&&(p.afin[proj.theme]||0)<0)pa+=0.05;          /* bloco a favor, tema contra */
+  if(Math.abs(S.relations[partyId]||0)<5)pa+=0.02; /* sem relação com você, tanto faz */
+  return clamp(pa,0.03,0.32);
+}
 function previewVotes(proj){
   let exp=1; /* voto do jogador presumido sim */
-  for(const n of S.npcs) exp+=clamp(voteProb(proj,n.partyId)+n.afin/400,0.02,0.98);
+  for(const n of S.npcs){
+    if(isAbsent(n))continue;
+    const pr=clamp(voteProb(proj,n.partyId)+n.afin/400,0.02,0.98);
+    exp+=pr*(1-abstainProb(proj,n.partyId,pr));
+  }
   return Math.round(exp);
 }
-function neededVotes(proj){return proj.special?26:20;}
+function previewAbstentions(proj){
+  let exp=0;
+  for(const n of S.npcs){
+    if(isAbsent(n))continue;
+    const pr=clamp(voteProb(proj,n.partyId)+n.afin/400,0.02,0.98);
+    exp+=abstainProb(proj,n.partyId,pr);
+  }
+  return Math.round(exp);
+}
+function neededVotes(proj){
+  const present=presentCount();
+  return proj.special?Math.ceil(present*2/3):Math.floor(present/2)+1;
+}
 function doSpeech(style){
   const proj=currentProj(); if(!proj||proj.speechDone||!canDefend(proj)) return;
   proj.speechDone=true; S.stats.speeches++;
@@ -575,12 +612,17 @@ function applyCredits(proj){
 }
 function castVote(playerVote){
   const proj=currentProj(); if(!proj) return;
-  const byParty={}; let sim=playerVote==="sim"?1:0, nao=playerVote==="nao"?1:0;
-  for(const p of PARTIES) byParty[p.id]={sim:0,nao:0,total:p.cadeiras};
-  if(playerVote==="sim")byParty[S.partyId].sim++; if(playerVote==="nao")byParty[S.partyId].nao++;
+  const byParty={};
+  let sim=playerVote==="sim"?1:0, nao=playerVote==="nao"?1:0, abst=playerVote==="abstencao"?1:0;
+  for(const p of PARTIES) byParty[p.id]={sim:0,nao:0,abst:0,absent:0,total:p.cadeiras};
+  byParty[S.partyId][playerVote==="sim"?"sim":playerVote==="nao"?"nao":"abst"]++;
   for(const n of S.npcs){
+    if(isAbsent(n)){byParty[n.partyId].absent++;continue;}
     const pr=clamp(voteProb(proj,n.partyId)+n.afin/400,0.02,0.98);
-    if(Math.random()<pr){sim++;byParty[n.partyId].sim++;}else{nao++;byParty[n.partyId].nao++;}
+    const pa=abstainProb(proj,n.partyId,pr), r=Math.random();
+    if(r<pa){abst++;byParty[n.partyId].abst++;}
+    else if(r<pa+pr*(1-pa)){sim++;byParty[n.partyId].sim++;}
+    else{nao++;byParty[n.partyId].nao++;}
   }
   S.stats.votes++;
   S.sessStats=S.sessStats||{voted:0,approved:0,laws:0};
@@ -631,7 +673,7 @@ function castVote(playerVote){
   if(playerVote==="nao"&&proj.pop>=75){S.approval=clamp(S.approval-1,5,92);effect+=" Você votou contra projeto popular: aprovação -1%.";}
   if(playerVote==="sim"&&proj.pop>=75&&approved){S.approval=clamp(S.approval+0.25,5,92);}
   S.lastResult={proj:{title:proj.title,theme:proj.theme,turn:approved&&proj.turn===2?2:(proj.turn===2?2:1),authorName:proj.authorName,authorParty:proj.authorParty},
-    sim,nao,need,approved,byParty,effect,playerVote};
+    sim,nao,abst,special:!!proj.special,absent:(S.absent||[]).length,present:presentCount(),need,approved,byParty,effect,playerVote};
   S.phase="result"; save(); render();
 }
 let transTimer=null;
@@ -835,8 +877,11 @@ function projCard(proj,opts){
     +"<p class='muted'>Autor(a): <b>"+esc(proj.authorName)+"</b> ("+party(proj.authorParty).sigla+")"+(proj.authorParty===S.partyId&&proj.authorName===S.playerName?" — é seu!":"")+"</p>"
     +"<div class='kv'><div><b>"+proj.pop+"%</b>popularidade do tema</div>"
     +"<div><b>R$ "+proj.cost+" mi/ano</b>custo estimado</div>"
-    +"<div><b>~"+prev+" votos</b>apoio estimado (prévia, sem garantia)</div>"
-    +"<div><b>"+need+" votos</b>para aprovar</div></div>";
+    +"<div><b>~"+prev+" SIM</b>apoio estimado (prévia, sem garantia)</div>"
+    +"<div><b>"+need+" votos</b>para aprovar, de "+presentCount()+" presentes</div></div>"
+    +"<p class='small muted'>🧑‍🤝‍🧑 Presentes hoje: <b>"+presentCount()+"/38</b>"
+    +((S.absent||[]).length?" · ausentes: "+S.absent.map(a=>esc(a.nome)+" ("+party(a.partyId).sigla+")").join(", "):" · casa cheia, ninguém faltou")
+    +" · abstenções estimadas: ~"+previewAbstentions(proj)+". Maioria é dos presentes: faltas abaixam o número necessário.</p>";
   if(opts.speech&&canDefend(proj)&&!proj.speechDone){
     const v=proj.turn-1;
     h+="<h3>🎤 "+(isMine(proj)?"Defenda seu projeto":"Defenda o projeto (sua coautoria)")+" — escolha o discurso</h3>"
@@ -865,9 +910,11 @@ function renderPlenario(){
     const r=S.lastResult;
     h+="<div class='card'><h2>"+(r.approved?"✅ Aprovado":"❌ Rejeitado")+" — "+r.proj.turn+"º turno</h2>"
       +"<p><b>"+esc(r.proj.title)+"</b><br><span class='muted'>"+THEMES[r.proj.theme].icon+" "+THEMES[r.proj.theme].label+" · autor(a) "+esc(r.proj.authorName)+" ("+party(r.proj.authorParty).sigla+") · seu voto: "+r.playerVote+"</span></p>"
-      +"<div class='placar'><span class='sim'>"+r.sim+" SIM</span> × <span class='nao'>"+r.nao+" NÃO</span></div>"
-      +"<p class='muted' style='text-align:center'>Eram necessários "+r.need+" votos de 38.</p><table><tr><th>Partido</th><th>SIM</th><th>NÃO</th><th>Cadeiras</th></tr>";
-    for(const p of PARTIES){const b=r.byParty[p.id];h+="<tr><td>"+chip(p.id)+" "+p.nome+"</td><td><b>"+b.sim+"</b></td><td>"+b.nao+"</td><td>"+b.total+"</td></tr>";}
+      +"<div class='placar'><span class='sim'>"+r.sim+" SIM</span> × <span class='nao'>"+r.nao+" NÃO</span> <span class='abst'>· "+(r.abst||0)+" abstenções</span></div>"
+      +"<p class='muted' style='text-align:center'>Eram necessários "+r.need+" votos — maioria dos "+(r.present||38)+" presentes"
+      +((r.absent||0)?" ("+r.absent+" ausente(s) hoje; com casa cheia seriam "+(r.special?26:20)+")":" (casa cheia)")
+      +".</p><table><colgroup><col style='width:28%'><col style='width:18%'><col style='width:18%'><col style='width:18%'><col style='width:18%'></colgroup><tr><th>Partido</th><th>SIM</th><th>NÃO</th><th>Abst.</th><th>Ausentes</th></tr>";
+    for(const p of PARTIES){const b=r.byParty[p.id];h+="<tr><td>"+chip(p.id)+"</td><td><b>"+b.sim+"</b></td><td>"+b.nao+"</td><td>"+(b.abst||0)+"</td><td>"+(b.absent||0)+"/"+b.total+"</td></tr>";}
     h+="</table><div class='toast'>"+r.effect+"</div>"
       +"<div class='btnrow'><button class='btn gold' onclick='nextItem()'>"+(S.pautaIdx+1>=S.pauta.length?(S.session>=36?"Encerrar o mandato 🗳️":(S.session%3===0?"Encerrar a sessão e ir à coletiva 📰":"Encerrar a sessão e ir ao próximo dia 🔔")):"Votar o próximo projeto →")+"</button></div></div>";
     return h;
@@ -986,7 +1033,7 @@ function renderSetup(){
     +"<p>Primeiro mandato, 38 cadeiras, 6 partidos e 12 semanas até a próxima eleição (3 sessões por semana: seg, ter e qua). "
     +"Apresente projetos, articule nos corredores, discurse no plenário, responda à imprensa e tente se reeleger.</p>"
     +"<p class='muted'><b>Como funciona:</b> cada sessão tem uma pauta; projeto aprovado no 1º turno volta na sessão seguinte para o 2º — aprovado de novo, vira lei. "
-    +"São 20 votos para aprovar (26 nos projetos especiais). Você tem 5 pontos de articulação 🤝 por sessão.</p>";
+    +"Aprova a maioria dos presentes (com casa cheia, 20 votos; faltas abaixam esse número — projetos especiais pedem 2/3 dos presentes). Você tem 5 pontos de articulação 🤝 por sessão.</p>";
   if(saved) h+="<div class='toast'>💾 Há um mandato salvo (sessão "+saved.session+"/36, "+esc(saved.playerName)+").</div>"
     +"<div class='btnrow'><button class='btn gold' onclick='continueSaved()'>▶️ Continuar mandato salvo</button></div>";
   h+="<label>Seu nome de vereador(a)</label><input type='text' id='suName' maxlength='40' placeholder='Ex.: Alex do Bairro' value='"+esc(setup.nome)+"'>"
@@ -1011,11 +1058,11 @@ function renderSetup(){
 }
 function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=party(id).bloco;renderSetup();}
 function tryStart(){setup.nome=$("suName").value;if(setup.partyId)startGame();}
-function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
+function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
 function showHelp(){
   $("modal").innerHTML="<div class='modal'><div class='box'><h2>❓ Como jogar</h2>"
   +"<p><b>Objetivo:</b> terminar as 12 semanas (36 sessões) bem avaliado e se reeleger.</p>"
-  +"<p><b>Plenário:</b> cada sessão (seg/ter/qua) tem pauta com até 2 projetos. Nos seus projetos (ou coautorias), escolha o discurso de defesa; nos projetos dos colegas, quem defende é o autor. Depois vote SIM, NÃO ou abstenção. Aprovado no 1º turno, o projeto volta na próxima sessão; no 2º, vira lei. Maioria: 20 votos (26 nos especiais). Esgotada a pauta, a sessão encerra.</p>"
+  +"<p><b>Plenário:</b> cada sessão (seg/ter/qua) tem pauta com até 2 projetos. Nos seus projetos (ou coautorias), escolha o discurso de defesa; nos projetos dos colegas, quem defende é o autor. Depois vote SIM, NÃO ou abstenção. Aprovado no 1º turno, o projeto volta na próxima sessão; no 2º, vira lei. Maioria dos presentes: vereadores faltam esporadicamente e as faltas abaixam o número necessário (casa cheia = 20; especiais = 2/3 dos presentes). Indecisos se abstêm — abstenção conta como presente, mas não ajuda a aprovar. Esgotada a pauta, a sessão encerra.</p>"
   +"<p><b>Blocos:</b> preestabelecidos pela semelhança das pautas — Bloco da Gestão (PGM + PLE, base do governo) e Bloco dos Direitos e do Ambiente (PTD + PVA, oposição). PDC e UDB ficaram sem bloco e votam projeto a projeto. Colegas de bloco tendem a aprovar projetos do bloco, e o bloco contrário tende a rejeitar: é probabilidade, não certeza.</p>"
   +"<p><b>Articulação 🤝:</b> 5 pontos por sessão para conversar com partidos, pedir apoio a um projeto, firmar parcerias e pedir coautoria. Relações melhores = mais votos.</p>"
   +"<p><b>Projetos:</b> apresente 1 projeto seu por semana e faça lobby antes de ele ir à pauta.</p>"
