@@ -637,8 +637,9 @@ function currentProj(){const o=pautaObjs();return o[S.pautaIdx]||null;}
 function voteProb(proj,partyId){
   const p=party(partyId);
   let prob=0.62-Math.abs(proj.lean-p.ideol)*0.11+(p.afin[proj.theme]||0)*0.07;
-  prob+=(S.relations[partyId]||0)/220;
-  if(proj.authorParty===partyId) prob+=0.18;
+  const impopular=proj.pop<45;
+  prob+=(S.relations[partyId]||0)/220*(impopular?0.5:1); /* impopular: nem relação forte segura */
+  if(proj.authorParty===partyId) prob+=impopular?0.08:0.18;
   if(partyId===S.partyId) prob+=0.10;
   const authorBloc=blocOf(proj.authorParty);
   if(authorBloc&&p.bloco&&partyId!==proj.authorParty)
@@ -646,10 +647,15 @@ function voteProb(proj,partyId){
   if(proj.coauthor&&blocOf(S.partyId)&&p.bloco&&partyId!==S.partyId)
     prob+= p.bloco===blocOf(S.partyId) ? 0.07 : -0.05;
   if(proj.loa) prob+=0.14; /* orçamento anual: responsabilidade fiscal pesa para todos */
-  if(proj.executivo) prob+= p.bloco==="gestao"?0.18:(p.bloco==="direitos"?-0.12:0.03);
+  if(proj.executivo) prob+= p.bloco==="gestao"?(impopular?0.10:0.18):(p.bloco==="direitos"?-0.12:0.03);
   prob+=(proj.lobby[partyId]||0)+(proj.speechBonus[partyId]||0);
   if(proj.polemico) prob=prob*0.82+0.09; /* voto imprevisível: nem o autor sabe */
   prob+=(proj.pop-55)/350;
+  if(proj.pop>=70){ /* apelo popular mobiliza até quem votaria contra: ninguém quer ficar mal com a opinião pública */
+    prob+=(proj.pop-70)*0.008;
+    if(prob<0.55)prob+=(proj.pop-70)*0.007;
+  }
+  if(impopular)prob-=(45-proj.pop)*0.009; /* impopularidade pesa contra, mesmo com autor apoiado */
   prob-=Math.max(0,proj.cost-6)*0.012;
   return clamp(prob,0.04,0.96);
 }
@@ -823,6 +829,10 @@ function castVote(playerVote){
     }
     proj.promise=null; proj.askDone=false; proj.willAsk=Math.random()<0.75;
   }
+  if(proj.authorParty!==S.partyId&&!proj.executivo){
+    const dRel=playerVote==="sim"?1:(playerVote==="nao"?-2.5:-0.5);
+    S.relations[proj.authorParty]=clamp((S.relations[proj.authorParty]||0)+dRel,-60,80);
+  }
   if(playerVote==="nao"&&proj.pop>=75){S.approval=clamp(S.approval-1,5,92);effect+=" Você votou contra projeto popular: aprovação -1%.";}
   if(playerVote==="sim"&&proj.pop>=75&&approved){S.approval=clamp(S.approval+0.25,5,92);}
   S.lastResult={proj:{title:proj.title,theme:proj.theme,turn:approved&&proj.turn===2?2:(proj.turn===2?2:1),authorName:proj.authorName,authorParty:proj.authorParty},
@@ -939,7 +949,10 @@ function advanceSession(prevTitle,prevSummary){
   S.session++; S.ap=5; S.apPulse=true; S.pressDoneForWeek=false;
   if((S.session-1)%3===0) S.presentedThisWeek=false;
   S.approval=clamp(S.approval+(48-S.approval)*0.10,5,92);
-  for(const k in S.relations) S.relations[k]*=0.94;
+  for(const q of PARTIES){
+    const base=q.id===S.partyId?35:(q.bloco&&blocOf(S.partyId)&&q.bloco===blocOf(S.partyId)?16:(q.bloco&&blocOf(S.partyId)?-12:4));
+    S.relations[q.id]=clamp((S.relations[q.id]||0)+(base-(S.relations[q.id]||0))*0.05+rnd(-1.6,1.6),-60,80);
+  }
   while(S.queue.filter(p=>p.readySession<=S.session).length<6){
     const ap=pick(PARTIES); const aut=pick(S.npcs.filter(n=>n.partyId===ap.id))||{nome:"Colega"};
     S.queue.push(genProject(ap.id,aut.nome));
@@ -1036,8 +1049,10 @@ function spendAP(n){ if(S.ap<n){toast("<i class='ic ic-warning'></i> Sem pontos 
 function lobbyParty(partyId){
   if(!spendAP(1))return;
   const bonus=S.partyId==="udb"?3:0;
-  S.relations[partyId]=clamp((S.relations[partyId]||0)+4+bonus,-60,80);
-  toast("<i class='ic ic-people'></i> Conversa de corredor com o "+party(partyId).sigla+": relação +"+(4+bonus)+".");
+  const rel=S.relations[partyId]||0;
+  const gain=Math.max(1,Math.round((4+bonus)*Math.max(0.2,(70-rel)/70)));
+  S.relations[partyId]=clamp(rel+gain,-60,80);
+  toast("<i class='ic ic-people'></i> Conversa de corredor com o "+party(partyId).sigla+": relação +"+gain+(gain<4+bonus?" (relação já alta rende menos — e esfria com o tempo)":"")+".");
   save(); render();
 }
 function lobbySupport(projId,partyId){
@@ -1093,8 +1108,11 @@ function presentProject(){
   toast("<i class='ic ic-file'></i> Projeto protocolado: “"+title+"”. Entra na fila e pode ir à pauta a partir da próxima sessão. Faça lobby antes da votação!");
   tab="projetos"; save(); render();
 }
+function themePop(k){const a=PROJECT_TEMPLATES[k];return Math.round(a.reduce((x,t)=>x+t[2],0)/a.length);}
+function themePopLabel(k){const v=themePop(k);return v>=76?"apelo popular alto":v>=73?"apelo popular médio":"apelo popular menor";}
 function suggestTitle(){
   const theme=$("npTheme").value;
+  const info=$("npThemeInfo"); if(info)info.textContent=THEMES[theme].label+": "+themePopLabel(theme)+" (~"+themePop(theme)+"% de apoio médio). Projeto popular arrasta até voto contrário; projeto impopular sofre mesmo com autor forte.";
   const t=pickUnused(PROJECT_TEMPLATES[theme]);
   if(t)$("npTitle").value=t[0];
   else toast("<i class='ic ic-dice'></i> Todos os títulos de "+THEMES[theme].label+" já foram usados neste mandato. Escreva um título próprio!");
@@ -1359,8 +1377,9 @@ function renderProjetos(){
   let h="<div class='card'><h2><i class='ic ic-file'></i> Apresentar projeto de lei</h2>"
     +"<p class='muted'>Um projeto seu por semana, custa 1 ponto de articulação <i class='ic ic-people'></i>. Ele entra na fila e vai à pauta a partir da próxima sessão. Aprove em 2 turnos para virar lei.</p>"
     +"<label>Tema</label><select id='npTheme' onchange='suggestTitle()'>"
-    +Object.keys(THEMES).map(k=>"<option value='"+k+"'>"+THEMES[k].icon+" "+THEMES[k].label+"</option>").join("")
-    +"</select><label>Título (edite à vontade)</label>"
+    +Object.keys(THEMES).map(k=>"<option value='"+k+"'>"+THEMES[k].label+" — apelo popular ~"+themePop(k)+"%</option>").join("")
+    +"</select><p class='small muted' id='npThemeInfo'>Saúde: "+themePopLabel("saude")+" (~"+themePop("saude")+"% de apoio médio). Projeto popular arrasta até voto contrário; projeto impopular sofre mesmo com autor forte.</p>"
+    +"<label>Título (edite à vontade)</label>"
     +"<input type='text' id='npTitle' maxlength='110' value='"+esc((pickUnused(PROJECT_TEMPLATES.saude)||PROJECT_TEMPLATES.saude[0])[0])+"'>"
     +"<div class='btnrow'><button class='btn ghost' onclick='suggestTitle()'><i class='ic ic-dice'></i> Sugerir título</button>"
     +"<button class='btn gold' onclick='presentProject()' "+(S.presentedThisWeek?"disabled":"")+">"+(S.presentedThisWeek?"Já apresentou nesta semana":"Protocolar projeto")+"</button></div></div>";
