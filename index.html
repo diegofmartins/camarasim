@@ -844,6 +844,8 @@ function castVote(playerVote){
   if(proj.authorParty!==S.partyId&&!proj.executivo){
     const dRel=playerVote==="sim"?1:(playerVote==="nao"?-2.5:-0.5);
     S.relations[proj.authorParty]=clamp((S.relations[proj.authorParty]||0)+dRel,-60,80);
+    const autor=S.npcs.find(n=>n.nome===proj.authorName);
+    if(autor)autor.afin=clamp(autor.afin+(playerVote==="sim"?3:(playerVote==="nao"?-5:-1)),-40,60);
   }
   if(playerVote==="nao"&&proj.pop>=75){S.approval=clamp(S.approval-1,5,92);effect+=" Você votou contra projeto popular: aprovação -1%.";}
   if(playerVote==="sim"&&proj.pop>=75&&approved){S.approval=clamp(S.approval+0.25,5,92);}
@@ -961,6 +963,7 @@ function advanceSession(prevTitle,prevSummary){
   S.session++; S.ap=5; S.apPulse=true; S.pressDoneForWeek=false;
   if((S.session-1)%3===0) S.presentedThisWeek=false;
   S.approval=clamp(S.approval+(48-S.approval)*0.10,5,92);
+  for(const n of S.npcs) n.afin=clamp(n.afin*0.92+rnd(-1,1),-40,60);
   for(const q of PARTIES){
     const base=q.id===S.partyId?35:(q.bloco&&blocOf(S.partyId)&&q.bloco===blocOf(S.partyId)?16:(q.bloco&&blocOf(S.partyId)?-12:4));
     S.relations[q.id]=clamp((S.relations[q.id]||0)+(base-(S.relations[q.id]||0))*0.05+rnd(-1.6,1.6),-60,80);
@@ -1075,11 +1078,14 @@ function lobbySupport(projId,partyId){
   toast("<i class='ic ic-megaphone'></i> Você pediu apoio do "+party(partyId).sigla+" a “"+proj.title+"”. Chance de voto do partido sobe bem nesta votação.");
   save(); render();
 }
+function afinLabel(v){return v>=35?"amigo(a) próximo(a)":v>=15?"próximo(a)":v>-10?"neutro(a)":"distante";}
 function partnerNPC(idx){
   if(!spendAP(1))return;
-  const n=S.npcs[idx]; n.afin=clamp(n.afin+16,-40,60);
-  S.relations[n.partyId]=clamp((S.relations[n.partyId]||0)+2,-60,80);
-  toast("<i class='ic ic-mug'></i> Parceria firmada com "+n.nome+" ("+party(n.partyId).sigla+"): afinidade +16. Ele(a) tende a votar com você.");
+  const n=S.npcs[idx];
+  const gain=Math.max(3,Math.round(14*Math.max(0.15,(60-n.afin)/70)));
+  n.afin=clamp(n.afin+gain,-40,60);
+  S.relations[n.partyId]=clamp((S.relations[n.partyId]||0)+1,-60,80);
+  toast("<i class='ic ic-mug'></i> Café e conversa com "+n.nome+" ("+party(n.partyId).sigla+"): afinidade +"+gain+", agora "+Math.round(n.afin)+" ("+afinLabel(n.afin)+"). Amizade inclina o voto, não garante — e esfria se você sumir.");
   save(); render();
 }
 function coauthor(projId){
@@ -1351,7 +1357,7 @@ function renderPlenario(){
     h+="<div class='card'><h2><i class='ic ic-newspaper'></i> Coletiva de imprensa — fim da semana "+weekOf()+"</h2>"
       +"<p style='font-size:1.1rem'><b>Repórter:</b> “"+S.pressQ.q+"”</p>";
     S.pressQ.a.forEach((a,i)=>{h+="<button class='choice' onclick='answerPress("+i+")'>“"+a[0]+"”</button>";});
-    h+="<p class='small muted'>Sua resposta mexe com a aprovação e com as parcerias na Câmara.</p></div>";
+    h+="<p class='small muted'>Sua resposta mexe com a aprovação e com as relações na Câmara.</p></div>";
     return h;
   }
   if(S.phase==="press"&&!S.pressQ){
@@ -1458,7 +1464,7 @@ function adviceList(){
   const npcSwing=S.npcs.map((n,i)=>({n,i})).filter(x=>x.n.partyId!==S.partyId)
     .sort((a,b)=>(a.n.afin-seatsOf(a.n.partyId)*2)-(b.n.afin-seatsOf(b.n.partyId)*2))[0];
   if(npcSwing&&npcSwing.n.afin<25)
-    add(1,"<b>"+esc(npcSwing.n.nome)+"</b> ("+party(npcSwing.n.partyId).sigla+") está com afinidade <b>"+Math.round(npcSwing.n.afin)+"</b> — é dos colegas mais distantes de um partido com peso. Parceria com ele(a) rende voto fiel nas pautas apertadas.",
+    add(1,"<b>"+esc(npcSwing.n.nome)+"</b> ("+party(npcSwing.n.partyId).sigla+") está com afinidade <b>"+Math.round(npcSwing.n.afin)+"</b> — é dos colegas mais distantes de um partido com peso. Cultivar a afinidade com ele(a) inclina esse voto nas pautas apertadas.",
       "partnerNPC",[npcSwing.i]);
   const second=byRel[1];
   if(second&&(S.relations[second.id]||0)<20)
@@ -1521,12 +1527,12 @@ function renderArticulacao(){
       +"<td>"+(p.id===S.partyId?"<span class='small muted'>seu partido</span>":"<button class='btn small' onclick=\"lobbyParty('"+p.id+"')\">Conversar<br><small>(1 <i class='ic ic-people'></i>)</small></button>")+"</td></tr>";
   }
   h+="</table><p class='small muted'>Apoio do Executivo: <b>"+Math.round(S.execSupport)+"%</b> (seu bloco: "+BLOCS[S.blocId].nome+").</p></div>";
-  h+="<div class='card'><h2><i class='ic ic-users'></i> Vereadores — parcerias</h2><p class='muted'>Firmar parceria custa 1 <i class='ic ic-people'></i> e aumenta a afinidade do colega, que passa a tender a votar com você.</p>";
+  h+="<div class='card'><h2><i class='ic ic-users'></i> Vereadores — afinidade</h2><p class='muted'>Cultivar afinidade custa 1 <i class='ic ic-people'></i>: é amizade, não aliança de sangue. Colega próximo <b>inclina</b> a votar com você, sem garantir nada — e a afinidade <b>sobe e desce</b>: esfria com o tempo, melhora quando você apoia o projeto dele(a) e piora quando vota contra.</p>";
   const sorted=S.npcs.map((n,i)=>({n,i})).sort((a,b)=>b.n.afin-a.n.afin);
   for(const {n,i} of sorted){
     h+="<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0'>"
-      +"<div>"+chip(n.partyId)+" <b>"+esc(n.nome)+"</b><br><span class='small muted'>afinidade "+Math.round(n.afin)+"</span></div>"
-      +"<button class='btn small ghost' onclick='partnerNPC("+i+")'>Parceria (1 <i class='ic ic-people'></i>)</button></div>";
+      +"<div>"+chip(n.partyId)+" <b>"+esc(n.nome)+"</b><br><span class='small muted'>afinidade "+Math.round(n.afin)+" · "+afinLabel(n.afin)+"</span><div class='relbar'><i style='width:"+clamp(50+n.afin,2,100)+"%'></i></div></div>"
+      +"<button class='btn small ghost' onclick='partnerNPC("+i+")'>Cultivar afinidade (1 <i class='ic ic-people'></i>)</button></div>";
   }
   return h+"</div>";
 }
@@ -1598,7 +1604,7 @@ const TUTORIAL=[
  {icon:"<i class='ic ic-users'></i>",title:"Faltas, abstenções e maioria",body:"Aprova a <b>maioria dos presentes</b>: vereadores faltam esporadicamente, e as faltas <b>abaixam o número de votos necessários</b> (casa cheia = 20). Projetos especiais pedem 2/3 dos presentes.<br><br>Indecisos <b>se abstêm</b> — abstenção conta como presente, mas não ajuda a aprovar. Antes de votar, o card mostra presentes, ausentes, prévia de votos e abstenções estimadas."},
  {icon:"<i class='ic ic-mic'></i>",title:"Discursos: cada um defende o seu",body:"Nos <b>seus projetos</b> (ou coautorias), você escolhe o discurso de defesa entre 4 tons — técnico, popular, conciliação e ideológico — com texto feito para aquele projeto. O tom certo move votos e aprovação.<br><br>Nos projetos dos colegas, <b>quem defende é o autor</b>. A pauta também traz projetos <b><i class='ic ic-flame'></i> polêmicos</b> e inofensivos, de voto imprevisível, e projetos <b><i class='ic ic-landmark'></i> do prefeito</b>, que mobilizam a base do governo — incluindo, uma vez por ano no terço final do mandato, a <b><i class='ic ic-chart'></i> Lei Orçamentária Anual (LOA)</b>."},
  {icon:"<i class='ic ic-blocks'></i>",title:"Blocos partidários",body:"Os blocos são <b>preestabelecidos</b> pela semelhança das pautas: <b>Bloco da Gestão</b> (PGM + PLE, base do governo) e <b>Bloco dos Direitos e do Ambiente</b> (PTD + PVA, oposição). PDC e UDB ficaram <b>sem bloco</b> e votam projeto a projeto.<br><br>Colegas de bloco tendem a aprovar projetos do bloco; o bloco contrário tende a rejeitar. É <b>tendência probabilística</b>, não certeza — lobby e discurso viram votos."},
- {icon:"<i class='ic ic-people'></i>",title:"Articulação: seus 5 pontos",body:"Você tem <b>5 pontos de articulação <i class='ic ic-people'></i> por sessão</b>, restabelecidos a cada dia. Gaste na aba <b>Articulação</b> e na fila de projetos: conversar com partidos, pedir apoio a um projeto, firmar parcerias com vereadores e pedir <b>coautoria</b>.<br><br>Relação melhor com um partido = mais votos dele nas suas pautas — mas relação <b>esfria sozinha</b> com o tempo, lobby em partido já próximo rende menos e seu voto contra o projeto de um partido piora a relação com ele.<br><br>No topo da aba fica seu <b>assessor parlamentar</b>: ele monitora relações, colegas e a chance do seu projeto, e traz <b>3 indicações por dia</b> de onde gastar os pontos. Aceitar executa na hora; a indicação fica marcada como executada até virar o dia."},
+ {icon:"<i class='ic ic-people'></i>",title:"Articulação: seus 5 pontos",body:"Você tem <b>5 pontos de articulação <i class='ic ic-people'></i> por sessão</b>, restabelecidos a cada dia. Gaste na aba <b>Articulação</b> e na fila de projetos: conversar com partidos, pedir apoio a um projeto, cultivar <b>afinidade</b> com vereadores (amizade que sobe e desce, sem garantia de voto) e pedir <b>coautoria</b>.<br><br>Relação melhor com um partido = mais votos dele nas suas pautas — mas relação <b>esfria sozinha</b> com o tempo, lobby em partido já próximo rende menos e seu voto contra o projeto de um partido piora a relação com ele.<br><br>No topo da aba fica seu <b>assessor parlamentar</b>: ele monitora relações, colegas e a chance do seu projeto, e traz <b>3 indicações por dia</b> de onde gastar os pontos. Aceitar executa na hora; a indicação fica marcada como executada até virar o dia."},
  {icon:"<i class='ic ic-chat'></i>",title:"Pedidos de voto e créditos",body:"Antes de algumas votações, o autor te aborda no corredor pedindo seu voto. Você responde <b>sim, talvez ou não</b>.<br><br><b>Prometer e cumprir</b> gera um <b>crédito de voto</b> com o partido dele, cobrado automaticamente no seu próximo projeto. <b>Quebrar a palavra</b> custa relação e reputação. E apoiar projeto <b>fora da sua base ideológica</b> mexe com sua aprovação — sua base está de olho."},
  {icon:"<i class='ic ic-file'></i>",title:"Seus projetos e a imprensa",body:"Na aba <b>Projetos</b>, apresente <b>1 projeto seu por semana</b> e faça lobby antes de ele ir à pauta. Não dá para protocolar duplicado: se já existe um igual, o jogo sugere virar <b>coautor</b> do existente. Repare no <b>apelo popular do tema</b>: projeto muito popular arrasta até voto contrário, e projeto impopular sofre mesmo com autor forte.<br><br>Ao fim de cada semana, a <b>coletiva de imprensa</b> traz perguntas capciosas — toda resposta tem custo em algum lado, e a tela de <b>repercussão</b> mostra o que ganhou e perdeu. E cuidado: <b>brigas surpresa no plenário</b> podem estourar ao fim de uma sessão, com a imprensa na porta — sua resposta faz a popularidade despencar ou disparar de uma vez.<br><br>O jogo <b>salva sozinho</b> neste aparelho, com backup do ponto mais distante. Bom mandato!"}
 ];
@@ -1637,7 +1643,7 @@ function showHelp(){
   +"<p><b>Objetivo:</b> terminar as 12 semanas (36 sessões) bem avaliado e se reeleger.</p>"
   +"<p><b>Plenário:</b> cada sessão (seg/ter/qua) tem pauta com até 2 projetos. Nos seus projetos (ou coautorias), escolha o discurso de defesa; nos projetos dos colegas, quem defende é o autor. Depois vote SIM, NÃO ou abstenção. Aprovado no 1º turno, o projeto volta na próxima sessão; no 2º, vira lei. Maioria dos presentes: vereadores faltam esporadicamente e as faltas abaixam o número necessário (casa cheia = 20; especiais = 2/3 dos presentes). Indecisos se abstêm — abstenção conta como presente, mas não ajuda a aprovar. Esgotada a pauta, a sessão encerra.</p>"
   +"<p><b>Blocos:</b> preestabelecidos pela semelhança das pautas — Bloco da Gestão (PGM + PLE, base do governo) e Bloco dos Direitos e do Ambiente (PTD + PVA, oposição). PDC e UDB ficaram sem bloco e votam projeto a projeto. Colegas de bloco tendem a aprovar projetos do bloco, e o bloco contrário tende a rejeitar: é probabilidade, não certeza.</p>"
-  +"<p><b>Articulação <i class='ic ic-people'></i>:</b> 5 pontos por sessão para conversar com partidos, pedir apoio a um projeto, firmar parcerias e pedir coautoria. Relações melhores = mais votos — mas relação <b>oscila</b>: esfria sozinha rumo ao nível natural do bloco, lobby em partido já próximo rende menos e votar contra o projeto de um partido piora a relação com ele (votar a favor melhora).</p>"
+  +"<p><b>Articulação <i class='ic ic-people'></i>:</b> 5 pontos por sessão para conversar com partidos, pedir apoio a um projeto, cultivar afinidade com colegas (amizade que sobe e desce, inclina sem garantir voto) e pedir coautoria. Relações melhores = mais votos — mas relação <b>oscila</b>: esfria sozinha rumo ao nível natural do bloco, lobby em partido já próximo rende menos e votar contra o projeto de um partido piora a relação com ele (votar a favor melhora).</p>"
   +"<p><b>Assessor parlamentar:</b> no topo da aba Articulação, ele resume relação mais fraca e mais forte e a prévia de votos do seu projeto em foco, com <b>3 indicações por dia</b> de onde gastar os pontos. Aceitar executa a ação na hora; a indicação fica marcada como executada até virar o dia, quando chegam indicações novas.</p>"
   +"<p><b>Projetos:</b> apresente 1 projeto seu por semana e faça lobby antes de ele ir à pauta. A tela de criação mostra o <b>apelo popular médio de cada tema</b>: projeto muito popular (70%+) mobiliza até quem votaria contra, para não ficar mal com a opinião pública; projeto impopular (abaixo de 45%) tem dificuldade mesmo com autor bem apoiado — relação e mobilização da base pesam menos.</p>"
   +"<p><b>Pedidos de voto:</b> antes de algumas votações, o autor (ou o líder do governo, nos projetos do prefeito) pede seu voto. Prometer e cumprir gera crédito cobrado no seu próximo projeto; quebrar a palavra custa relação. Apoiar projeto fora da sua base ideológica mexe com sua aprovação. A pauta também traz projetos polêmicos e inofensivos — barulho garantido, voto imprevisível. E uma vez por ano, no terço final do mandato (semana 9), o prefeito envia a Lei Orçamentária Anual (LOA): a base se mobiliza e rejeitar o orçamento gera crise com o Executivo.</p>"
