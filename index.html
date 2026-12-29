@@ -174,16 +174,51 @@ const PRESS=[
  {q:"Qual é a sua maior entrega até aqui no mandato?",a:[
    ["Os projetos que viraram lei e já estão na rua.",6,1,1],["A articulação para destravar pautas paradas há anos.",4,5,0],["Ainda é começo: prefiro entregar a prometer.",5,0,2]]}
 ];
-const SPEECH_TEXTS={
- tecnico:["Os dados são claros: este projeto resolve um problema mensurável, com custo conhecido e retorno comprovado. Peço o voto com base nos números, não no palanque.",
-  "Estudei o impacto orçamentário e a experiência de outras cidades. É viável, é legal e é necessário."],
- popular:["Quem anda de ônibus, quem espera na fila do posto, quem mora no bairro sabe: isso aqui muda a vida de verdade. É por essas pessoas que peço o voto.",
-  "Não é projeto de gabinete, é pedido da comunidade que me elegeu. A rua está pedindo — e a Câmara precisa responder."],
- conciliacao:["Sei que há divergências legítimas, e o texto já incorporou sugestões de vários partidos. Ninguém ganha tudo, mas a cidade ganha. Vamos aprovar juntos.",
-  "Não peço voto para mim nem para o meu partido: peço um acordo possível, construído ouvindo todos os lados desta Casa."],
- ideologico:["Este voto diz quem somos. Quem defende os princípios que nos trouxeram até aqui não pode hesitar agora. É hora de marcar posição.",
-  "Há momentos em que a Câmara precisa escolher um lado da história. Este é um deles — e eu já escolhi o meu."]
+const THEME_ARGS={
+ saude:{problema:"a fila e a espera por atendimento nos postos de saúde",beneficio:"atendimento mais rápido e perto de casa",publico:"quem depende do SUS no bairro"},
+ educacao:{problema:"a estrutura precária e a falta de oportunidades na rede municipal de ensino",beneficio:"escola melhor para alunos, professores e famílias",publico:"as crianças e os jovens da rede municipal"},
+ mobilidade:{problema:"o tempo perdido e o custo de quem depende do ônibus todos os dias",beneficio:"deslocamento mais rápido, barato e digno",publico:"o trabalhador que atravessa a cidade de ônibus"},
+ seguranca:{problema:"o medo de andar na rua, no terminal e na praça do bairro",beneficio:"mais presença do poder público e prevenção, não só repressão",publico:"quem volta para casa à noite sem saber se chega em segurança"},
+ ambiente:{problema:"o calor, as enchentes e a perda das áreas verdes da cidade",beneficio:"uma cidade mais fresca, limpa e preparada para o clima",publico:"as próximas gerações de curitibanos"},
+ cultura:{problema:"a falta de acesso à cultura fora do centro da cidade",beneficio:"arte, música e memória chegando aos bairros",publico:"os artistas e as comunidades dos bairros"},
+ esporte:{problema:"a falta de espaços gratuitos de esporte e lazer nas regionais",beneficio:"saúde, convivência e oportunidade para a juventude",publico:"os jovens que hoje não têm onde praticar esporte"},
+ transparencia:{problema:"a distância entre o que a Câmara decide e o que o cidadão consegue acompanhar",beneficio:"controle social de verdade, com informação aberta e acessível",publico:"o contribuinte que paga a conta e tem direito de fiscalizar"},
+ urbanismo:{problema:"calçadas ruins, bairros esquecidos e moradia precária",beneficio:"uma cidade mais acessível e bem cuidada para todos",publico:"quem mora longe do centro e também paga imposto"},
+ assistencia:{problema:"a fome e a vulnerabilidade de famílias que não podem esperar",beneficio:"proteção social com dignidade, sem burocracia humilhante",publico:"as famílias em situação de vulnerabilidade"},
+ animais:{problema:"o abandono e os maus-tratos contra os animais na cidade",beneficio:"cuidado, castração e respeito à vida animal",publico:"os protetores e todos que convivem com animais"},
+ servidores:{problema:"a desvalorização de quem faz a máquina pública funcionar",beneficio:"serviço público melhor, com servidores reconhecidos",publico:"os servidores municipais e quem usa o serviço público"}
 };
+function speechText(style,proj,variant){
+  const a=THEME_ARGS[proj.theme], t="“"+proj.title+"”", custo="R$ "+proj.cost+" mi/ano";
+  const v=variant||0;
+  if(style==="tecnico") return v?
+    "Colegas, estudei o impacto de "+t+": são "+custo+", dentro do que o município pode absorver, atacando diretamente "+a.problema+". Outras cidades já fizeram e o resultado foi "+a.beneficio+". Peço o voto com base nos números, não no palanque.":
+    "Os dados são claros: "+t+" enfrenta "+a.problema+", com custo conhecido de "+custo+" e retorno direto em "+a.beneficio+". Não é promessa vaga, é política pública mensurável. Peço o voto técnico desta Casa.";
+  if(style==="popular") return v?
+    "Não é projeto de gabinete: "+t+" nasceu ouvindo "+a.publico+". Quem vive "+a.problema+" não pode esperar mais um mandato. A rua está pedindo — e a Câmara precisa responder com o voto SIM.":
+    "Quem sente na pele "+a.problema+" sabe do que estou falando. "+t+" muda a vida de "+a.publico+" de verdade — não à toa, "+proj.pop+"% da população apoia a ideia. É por essas pessoas que peço o voto.";
+  if(style==="conciliacao") return v?
+    "Sei que há divergências sobre "+t+", e o texto já incorporou sugestões de vários partidos desta Casa. Ninguém ganha tudo, mas quem ganha é "+a.publico+". Vamos aprovar juntos, sem dono e sem palanque.":
+    "Não peço voto para mim nem para o meu partido: "+t+" é um acordo possível, construído ouvindo todos os lados, para enfrentar "+a.problema+" com custo controlado de "+custo+". A cidade ganha quando a Câmara conversa.";
+  return v?
+    "Há momentos em que a Câmara precisa escolher um lado. Defender "+t+" é defender "+a.beneficio+" contra "+a.problema+". Eu já escolhi o meu lado — e peço que esta Casa escolha o lado de "+a.publico+".":
+    "Este voto diz quem somos. Quem tem compromisso com "+a.publico+" não pode hesitar quando o assunto é "+a.problema+". "+t+" é princípio virando lei — e princípio não se negocia.";
+}
+function isMine(proj){return proj.authorName===S.playerName&&proj.authorParty===S.partyId;}
+function canDefend(proj){return isMine(proj)||proj.coauthor;}
+function authorTone(proj){
+  return {pgm:"tecnico",ple:"tecnico",pdc:"ideologico",ptd:"ideologico",pva:"popular",udb:"conciliacao"}[proj.authorParty]||"conciliacao";
+}
+function ensureAuthorDefense(proj){
+  if(!proj||canDefend(proj)||proj.speechDone) return;
+  proj.speechDone=true;
+  proj.authorSpeech=speechText(authorTone(proj),proj,proj.turn-1);
+  for(const p of PARTIES){
+    const b=p.id===proj.authorParty?0.05:((p.afin[proj.theme]||0)>0?0.03:0.01);
+    proj.speechBonus[p.id]=(proj.speechBonus[p.id]||0)+b;
+  }
+  save();
+}
 
 /* ============ ESTADO ============ */
 const SAVE_KEY="plenarioSimV1";
@@ -238,7 +273,7 @@ function startGame(){
   }
   for(let i=0;i<9;i++){const ap=pick(PARTIES);const aut=pick(S.npcs.filter(n=>n.partyId===ap.id))||{nome:"Colega"};S.queue.push(genProject(ap.id,aut.nome));}
   buildPauta();
-  tab="plenario"; toast("🏛️ Primeira sessão do mandato! Examine a pauta, faça um discurso e vote. Você tem 5 pontos de articulação (🤝) por sessão.");
+  tab="plenario"; toast("🏛️ Primeira sessão do mandato! Examine a pauta, defenda seus projetos e vote. Você tem 5 pontos de articulação (🤝) por sessão.");
   save(); render();
 }
 function weekOf(){return Math.ceil(S.session/3);}
@@ -276,7 +311,7 @@ function previewVotes(proj){
 }
 function neededVotes(proj){return proj.special?26:20;}
 function doSpeech(style){
-  const proj=currentProj(); if(!proj||proj.speechDone) return;
+  const proj=currentProj(); if(!proj||proj.speechDone||!canDefend(proj)) return;
   proj.speechDone=true; S.stats.speeches++;
   let apr=0; const notes=[];
   for(const p of PARTIES){
@@ -291,8 +326,8 @@ function doSpeech(style){
     proj.speechBonus[p.id]=(proj.speechBonus[p.id]||0)+b;
   }
   S.approval=clamp(S.approval+apr,5,92);
-  const txt=pick(SPEECH_TEXTS[style]);
-  S.speechLog="🎤 <b>Seu discurso:</b> “"+txt+"”<br><span class='small'>Efeito: apoio estimado agora em <b>"+previewVotes(proj)+" votos</b> · aprovação "+(apr>=0?"+":"")+apr.toFixed(1)+"%.</span>";
+  const txt=speechText(style,proj,proj.turn-1);
+  S.speechLog="🎤 <b>Seu discurso:</b> “"+esc(txt)+"”<br><span class='small'>Efeito: apoio estimado agora em <b>"+previewVotes(proj)+" votos</b> · aprovação "+(apr>=0?"+":"")+apr.toFixed(1)+"%.</span>";
   save(); render();
 }
 function castVote(playerVote){
@@ -465,6 +500,7 @@ function statsHTML(){
 }
 function projCard(proj,opts){
   opts=opts||{};
+  if(opts.speech) ensureAuthorDefense(proj);
   const th=THEMES[proj.theme], prev=previewVotes(proj), need=neededVotes(proj);
   let h="<div class='card proj'><div>"+chip(proj.authorParty)+" <span class='tag'>"+th.icon+" "+th.label+"</span>"
     +"<span class='tag'>"+proj.turn+"º turno</span>"+(proj.special?"<span class='tag'>⚖️ maioria qualificada: "+need+" votos</span>":"")
@@ -475,12 +511,17 @@ function projCard(proj,opts){
     +"<div><b>R$ "+proj.cost+" mi/ano</b>custo estimado</div>"
     +"<div><b>~"+prev+" votos</b>apoio estimado (prévia, sem garantia)</div>"
     +"<div><b>"+need+" votos</b>para aprovar</div></div>";
-  if(opts.speech&&!proj.speechDone){
-    h+="<h3>🎤 Defender no plenário — escolha o tom do discurso</h3>"
-      +"<button class='choice' onclick=\"doSpeech('tecnico')\"><b>📊 Técnico / dados</b><br>“"+SPEECH_TEXTS.tecnico[0]+"”</button>"
-      +"<button class='choice' onclick=\"doSpeech('popular')\"><b>❤️ Popular / emocional</b><br>“"+SPEECH_TEXTS.popular[0]+"”</button>"
-      +"<button class='choice' onclick=\"doSpeech('conciliacao')\"><b>🤝 Conciliação / negociação</b><br>“"+SPEECH_TEXTS.conciliacao[0]+"”</button>"
-      +"<button class='choice' onclick=\"doSpeech('ideologico')\"><b>🚩 Ideológico / princípios</b><br>“"+SPEECH_TEXTS.ideologico[0]+"”</button>";
+  if(opts.speech&&canDefend(proj)&&!proj.speechDone){
+    const v=proj.turn-1;
+    h+="<h3>🎤 "+(isMine(proj)?"Defenda seu projeto":"Defenda o projeto (sua coautoria)")+" — escolha o discurso</h3>"
+      +"<button class='choice' onclick=\"doSpeech('tecnico')\"><b>📊 Técnico / dados</b><br>“"+esc(speechText('tecnico',proj,v))+"”</button>"
+      +"<button class='choice' onclick=\"doSpeech('popular')\"><b>❤️ Popular / emocional</b><br>“"+esc(speechText('popular',proj,v))+"”</button>"
+      +"<button class='choice' onclick=\"doSpeech('conciliacao')\"><b>🤝 Conciliação / negociação</b><br>“"+esc(speechText('conciliacao',proj,v))+"”</button>"
+      +"<button class='choice' onclick=\"doSpeech('ideologico')\"><b>🚩 Ideológico / princípios</b><br>“"+esc(speechText('ideologico',proj,v))+"”</button>";
+  }
+  if(opts.speech&&!canDefend(proj)){
+    if(proj.authorSpeech) h+="<h3>🎤 Defesa do autor</h3><div class='toast'>“"+esc(proj.authorSpeech)+"”<br><span class='small'>— "+esc(proj.authorName)+" ("+party(proj.authorParty).sigla+")</span></div>"
+      +"<p class='small muted'>Projeto de outro vereador: quem defende é o autor. Para influenciar projetos alheios, articule na aba Projetos (pedir apoio ou coautoria) antes de irem à pauta — ou vote conforme sua posição.</p>";
   }
   if(S.speechLog&&opts.speech) h+="<div class='toast'>"+S.speechLog+"</div>";
   if(opts.vote){
@@ -642,7 +683,7 @@ function continueSaved(){const s=loadSave();if(s){S=s;tab="plenario";toast("💾
 function showHelp(){
   $("modal").innerHTML="<div class='modal'><div class='box'><h2>❓ Como jogar</h2>"
   +"<p><b>Objetivo:</b> terminar as 12 semanas (36 sessões) bem avaliado e se reeleger.</p>"
-  +"<p><b>Plenário:</b> cada sessão (seg/ter/qua) tem pauta com até 2 projetos. Faça um discurso escolhendo o tom e vote SIM, NÃO ou abstenção. Aprovado no 1º turno, o projeto volta na próxima sessão; no 2º, vira lei. Maioria: 20 votos (26 nos especiais). Esgotada a pauta, a sessão encerra.</p>"
+  +"<p><b>Plenário:</b> cada sessão (seg/ter/qua) tem pauta com até 2 projetos. Nos seus projetos (ou coautorias), escolha o discurso de defesa; nos projetos dos colegas, quem defende é o autor. Depois vote SIM, NÃO ou abstenção. Aprovado no 1º turno, o projeto volta na próxima sessão; no 2º, vira lei. Maioria: 20 votos (26 nos especiais). Esgotada a pauta, a sessão encerra.</p>"
   +"<p><b>Articulação 🤝:</b> 5 pontos por sessão para conversar com partidos, pedir apoio a um projeto, firmar parcerias e pedir coautoria. Relações melhores = mais votos.</p>"
   +"<p><b>Projetos:</b> apresente 1 projeto seu por semana e faça lobby antes de ele ir à pauta.</p>"
   +"<p><b>Imprensa:</b> ao fim de cada semana, responda à coletiva — afeta aprovação e parcerias.</p>"
