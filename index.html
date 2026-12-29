@@ -232,6 +232,22 @@ const PROJECT_TEMPLATES={
  animais:[["Castração gratuita permanente de cães e gatos",-0.6,84,3],["Hospital veterinário público municipal",-0.8,82,7],["Proíbe fogos com estampido em eventos oficiais",-0.4,73,1],["Parcões cercados em todas as regionais",-0.2,70,3]],
  servidores:[["Reajuste salarial dos servidores municipais",-1.6,62,9],["Plano de carreira para agentes comunitários de saúde",-1.2,68,6],["Concurso público para repor vagas da saúde",-1.0,71,7],["Teto para cargos comissionados na administração",0.8,77,1]]
 };
+/* banco ampliado: +6 por tema (total 120 projetos comuns) */
+const EXTRA_TEMPLATES={
+ saude:[["Farmácia municipal com entrega domiciliar para idosos",-0.4,76,4],["Ambulâncias novas para as regionais mais distantes",0.4,79,7],["Programa de prevenção ao diabetes nos bairros",-0.2,71,3],["Dentista itinerante nas escolas municipais",-0.6,74,4],["Leitos de observação nas UPAs com painel de espera em tempo real",0.2,73,5],["Campanha permanente de doação de sangue no transporte coletivo",0.0,69,2]],
+ educacao:[["Uniforme e material escolar gratuitos para toda a rede",-1.2,81,7],["Professores de apoio para alunos com deficiência",-1.0,83,6],["Escolas abertas à noite para cursos profissionalizantes",-0.2,72,4],["Transporte escolar gratuito para alunos da zona rural",-0.6,77,6],["Feira de ciências municipal com prêmio para escolas públicas",0.2,66,2],["Câmeras e porteiro treinado em todas as escolas",1.2,70,5]],
+ mobilidade:[["Ônibus elétrico nas linhas mais movimentadas",-0.8,74,10],["Ponto de ônibus coberto com banco e iluminação em todos os bairros",0.2,80,5],["Faixa azul para motociclistas nas avenidas principais",0.8,64,3],["Tarifa reduzida para estudantes e desempregados",-1.4,82,8],["Sinalização inteligente nos cruzamentos mais perigosos",0.6,71,5],["Bicicletários seguros nos terminais de ônibus",-0.6,68,3]],
+ seguranca:[["Ronda da guarda municipal nos parques à noite",1.2,74,5],["Programa de vizinhança solidária com aplicativo municipal",0.6,67,2],["Delegacia móvel itinerante nos bairros afastados",1.0,72,6],["Iluminação e poda de árvores em ruas com registros de assalto",0.8,78,4],["Botão de emergência em praças e pontos de ônibus",1.2,75,4],["Curso de defesa pessoal gratuito para mulheres",0.4,73,3]],
+ ambiente:[["Mutirão mensal de limpeza de rios e córregos",-0.6,76,3],["Hortas comunitárias em terrenos públicos ociosos",-1.0,72,3],["Desconto no IPTU para quem instala energia solar",0.4,75,5],["Parques lineares ao longo dos rios urbanos",-1.2,70,8],["Proíbe sacolas plásticas descartáveis no comércio",-1.4,58,1],["Árvores frutíferas plantadas nas calçadas dos bairros",-0.8,71,2]],
+ cultura:[["Cinema ao ar livre gratuito nos parques aos sábados",-0.4,73,3],["Biblioteca itinerante que percorre as regionais",-0.6,70,3],["Apoio a grupos de teatro e dança dos bairros",-0.8,64,3],["Rota turística da memória operária da cidade",-0.2,62,2],["Escola municipal de música com vagas gratuitas",-0.6,75,5],["Grafite autorizado em muros públicos com edital aberto",-1.0,60,2]],
+ esporte:[["Pistas de skate e BMX nas regionais",-0.2,69,4],["Campeonato municipal de futebol de várzea com arbitragem paga",0.2,72,3],["Academia ao ar livre com professor em todos os parques",0.0,78,4],["Corrida de rua oficial com inscrição gratuita para moradores",0.4,67,2],["Quadras de areia para vôlei e futevôlei nos bairros",0.0,70,4],["Natação gratuita para idosos nas piscinas municipais",-0.4,76,4]],
+ transparencia:[["Agenda pública diária do prefeito e dos secretários",0.2,79,1],["Sessões da Câmara com tradução em Libras",-0.4,84,2],["Painel de obras com custo, prazo e foto atualizada",0.4,86,2],["Consulta pública obrigatória antes de grandes obras",-0.8,74,1],["Fim dos carros oficiais para uso pessoal de autoridades",0.8,88,1],["Dados abertos do transporte coletivo em tempo real",0.2,77,2]],
+ urbanismo:[["Asfalto novo nas ruas de saibro dos bairros afastados",0.4,82,10],["Praças revitalizadas com playground e academia ao ar livre",0.0,79,6],["Regularização de calçadas no centro com padrão acessível",0.4,70,6],["Moradia popular perto dos terminais de ônibus",-1.6,72,10],["Enterramento de fios nos calçadões comerciais",0.8,63,9],["Banheiros públicos limpos e gratuitos no centro",-0.4,77,4]],
+ assistencia:[["Aluguel social para famílias desabrigadas por enchente",-1.6,78,7],["Kit enxoval para mães em vulnerabilidade atendidas no SUS",-1.2,74,3],["Centro-dia para idosos com refeição e atividades",-1.0,80,6],["Passagem gratuita para quem procura emprego cadastrado",-1.4,76,5],["Apoio jurídico gratuito itinerante nos bairros",-1.0,73,3],["Cozinhas comunitárias geridas por associações de moradores",-1.6,75,5]],
+ animais:[["Feira mensal de adoção de animais resgatados",-0.4,79,2],["Proíbe venda de animais em feiras livres",-0.8,68,1],["Cemitério público para animais de estimação",-0.2,61,4],["Atendimento veterinário gratuito para famílias de baixa renda",-1.0,83,6],["Áreas de soltura para cães em todos os parques",-0.2,72,3],["Multa pesada para abandono de animais com câmera de rua",0.6,81,2]],
+ servidores:[["Vale-alimentação reajustado para servidores municipais",-1.2,66,7],["Saúde mental e prevenção ao burnout no serviço público",-0.8,72,3],["Teletrabalho regulamentado para funções administrativas",0.4,64,1],["Escola de governo para capacitação de servidores",0.2,68,3],["Fim das nomeações de parentes em cargos comissionados",0.6,87,1],["Adicional de insalubridade para garis e agentes de limpeza",-1.4,78,6]]
+};
+for(const k of Object.keys(EXTRA_TEMPLATES)) PROJECT_TEMPLATES[k].push(...EXTRA_TEMPLATES[k]);
 /* projetos polêmicos: sem muito nexo, mas inofensivos — geram barulho na imprensa e na base */
 const POLEMICOS=[
  ["Proíbe helipontos em escolas municipais","educacao",0.8,52,1],
@@ -245,7 +261,19 @@ const POLEMICOS=[
  ["Proíbe guarda-chuvas pretos em dias de sol no centro","urbanismo",1.0,41,1],
  ["Cria o título de Cidadão Honorário para o cachorro caramelo mais antigo da cidade","animais",-0.6,72,1],
  ["Proíbe reuniões de condomínio depois das 22h em prédios municipais","urbanismo",0.2,57,1],
- ["Institui o feriado municipal do Dia do Pinhão","cultura",0.4,66,2]
+ ["Institui o feriado municipal do Dia do Pinhão","cultura",0.4,66,2],
+ ["Proíbe buzina de caminhão de gás com música depois das 20h","urbanismo",0.6,59,1],
+ ["Cria o concurso municipal de sósias de vereadores aposentados","cultura",-0.2,54,1],
+ ["Obriga repartições a ter planta na recepção com nome próprio","ambiente",-0.8,57,1],
+ ["Proíbe selfie com flash em museus municipais","cultura",0.8,48,1],
+ ["Institui o Dia do Vizinho que Empresta Ferramenta","assistencia",-0.4,64,1],
+ ["Cria faixa exclusiva para carrinhos de feira aos sábados","mobilidade",-0.6,52,2],
+ ["Proíbe apito de juiz de várzea antes das 9h no domingo","esporte",0.4,56,1],
+ ["Obriga fontes das praças a jorrar em ritmo de música clássica","cultura",-0.2,50,2],
+ ["Institui a medalha municipal para o padeiro mais madrugador","cultura",0.2,62,1],
+ ["Proíbe guarda-sol de propaganda em parques públicos","ambiente",-1.0,55,1],
+ ["Cria o cadastro de árvores centenárias com placa e nome","ambiente",-1.2,68,2],
+ ["Obriga ônibus a anunciar o nome do bairro com sotaque local","mobilidade",-0.4,60,1]
 ];
 /* projetos do prefeito: mobilizam a base (Bloco da Gestão) */
 const EXECUTIVO=[
@@ -256,7 +284,15 @@ const EXECUTIVO=[
  ["Ampliação do horário das unidades de saúde com gestão por resultados","saude",0.8,76,8],
  ["Novo contrato de coleta de lixo com metas e multa por atraso","ambiente",0.6,62,7],
  ["Plano de segurança nos terminais com câmeras e guarda reforçada","seguranca",1.6,71,7],
- ["Digitalização de alvarás e licenças para pequenos negócios","transparencia",1.0,73,4]
+ ["Digitalização de alvarás e licenças para pequenos negócios","transparencia",1.0,73,4],
+ ["Concessão dos parques municipais com entrada gratuita garantida","ambiente",1.4,52,5],
+ ["Novo terminal de ônibus integrado à rodoviária","mobilidade",0.8,70,12],
+ ["Programa de zeladoria com equipes por regional e meta pública","urbanismo",0.6,75,7],
+ ["Mutirão de cirurgias com hospitais conveniados","saude",0.6,81,9],
+ ["Revisão do plano diretor com audiências nos bairros","urbanismo",0.4,63,3],
+ ["Ampliação da guarda municipal com concurso público","seguranca",1.4,72,8],
+ ["Escolas em tempo integral em parceria com entidades sociais","educacao",0.6,78,9],
+ ["Tarifa do transporte com subsídio condicionado a metas de qualidade","mobilidade",1.0,66,8]
 ];
 const PRESS=[
  {q:"Vereador(a), o senhor(a) está mais para base, oposição ou para o próprio umbigo?",a:[
@@ -345,25 +381,64 @@ function genNPCs(playerPartyId){
   }
   return npcs;
 }
+function normTitle(t){return (t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();}
+function usedTitleSet(){
+  const set=new Set();
+  if(S){
+    for(const t of (S.usedTitles||[])) set.add(normTitle(t));
+    for(const pr of (S.queue||[])) set.add(normTitle(pr.title));
+    for(const pr of Object.values(S.pautaObjs||{})) set.add(normTitle(pr.title));
+  }
+  return set;
+}
+function registerTitle(title){
+  if(!S)return;
+  S.usedTitles=S.usedTitles||[];
+  if(!S.usedTitles.some(t=>normTitle(t)===normTitle(title))) S.usedTitles.push(title);
+}
+function pickUnused(pool){
+  const used=usedTitleSet();
+  const free=pool.filter(t=>!used.has(normTitle(t[0])));
+  return free.length?pick(free):null;
+}
+function findActiveByTitle(title){
+  if(!S)return null;
+  const n=normTitle(title);
+  return (S.queue||[]).find(pr=>normTitle(pr.title)===n)
+      || Object.values(S.pautaObjs||{}).find(pr=>normTitle(pr.title)===n) || null;
+}
 function genProject(authorPartyId,authorName){
   const roll=Math.random();
   let base={id:uid(),turn:1,readySession:0,lobby:{},speechBonus:{},speechDone:false,coauthor:false,special:false,
     polemico:false,executivo:false,willAsk:Math.random()<0.75,askDone:false,promise:null};
+  let proj=null;
   if(roll<0.16){ /* autoria do prefeito */
-    const t=pick(EXECUTIVO);
-    return Object.assign(base,{title:t[0],theme:t[1],lean:t[2],pop:clamp(t[3]+ri(-5,5),35,95),cost:t[4],
+    const t=pickUnused(EXECUTIVO);
+    if(t) proj=Object.assign(base,{title:t[0],theme:t[1],lean:t[2],pop:clamp(t[3]+ri(-5,5),35,95),cost:t[4],
       authorParty:"pgm",authorName:"Prefeito (Executivo)",executivo:true,willAsk:true});
   }
-  if(roll<0.34){ /* polêmico inofensivo */
-    const t=pick(POLEMICOS);
-    return Object.assign(base,{title:t[0],theme:t[1],lean:t[2],pop:clamp(t[3]+ri(-8,8),30,90),cost:t[4],
+  if(!proj&&roll<0.34){ /* polêmico inofensivo */
+    const t=pickUnused(POLEMICOS);
+    if(t) proj=Object.assign(base,{title:t[0],theme:t[1],lean:t[2],pop:clamp(t[3]+ri(-8,8),30,90),cost:t[4],
       authorParty:authorPartyId,authorName,polemico:true});
   }
-  const theme=pick(Object.keys(THEMES));
-  const t=pick(PROJECT_TEMPLATES[theme]);
-  return Object.assign(base,{title:t[0],theme,lean:t[1],pop:clamp(t[2]+ri(-6,6),35,95),cost:t[3],
-    authorParty:authorPartyId,authorName,
-    special:(theme==="transparencia"||theme==="servidores")&&Math.random()<0.35});
+  if(!proj){ /* comum: tema com títulos ainda não usados neste mandato */
+    const themes=Object.keys(THEMES).filter(k=>pickUnused(PROJECT_TEMPLATES[k]));
+    if(themes.length){
+      const theme=pick(themes), t=pickUnused(PROJECT_TEMPLATES[theme]);
+      proj=Object.assign(base,{title:t[0],theme,lean:t[1],pop:clamp(t[2]+ri(-6,6),35,95),cost:t[3],
+        authorParty:authorPartyId,authorName,
+        special:(theme==="transparencia"||theme==="servidores")&&Math.random()<0.35});
+    }
+  }
+  if(!proj){ /* banco esgotado (mandatos longos): variação única por regional */
+    const theme=pick(Object.keys(THEMES)), t=pick(PROJECT_TEMPLATES[theme]);
+    const reg=pick(["do Boqueirão","do Cajuru","da CIC","do Pinheirinho","de Santa Felicidade","do Tatuquara","da Boa Vista","do Portão","da Matriz","do Bairro Novo"]);
+    proj=Object.assign(base,{title:t[0]+" — etapa "+reg,theme,lean:t[1],pop:clamp(t[2]+ri(-6,6),35,95),cost:t[3],
+      authorParty:authorPartyId,authorName});
+  }
+  registerTitle(proj.title);
+  return proj;
 }
 function startGame(){
   const p=party(setup.partyId), b=p.bloco?BLOCS[p.bloco]:null;
@@ -371,7 +446,7 @@ function startGame(){
     session:1,approval:52,execSupport:50+(b?b.exec:0),ap:5,presentedThisWeek:false,
     relations:{},npcs:genNPCs(p.id),queue:[],pauta:[],pautaObjs:{},pautaIdx:0,phase:"pauta",
     lastResult:null,pressQ:null,pressIdx:0,speechLog:"",
-    credits:{},sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
+    credits:{},usedTitles:[],sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
     log:["Mandato iniciado. Boa sorte, vereador(a)!"],finished:false,term:1};
   for(const q of PARTIES){
     let r=q.id===p.id?35:0;
@@ -667,18 +742,38 @@ function coauthor(projId){
 function presentProject(){
   const theme=$("npTheme").value; let title=$("npTitle").value.trim();
   if(S.presentedThisWeek){toast("⚠️ Você já apresentou um projeto nesta semana. O regimento (e o bom senso) pede calma.");render();return;}
-  if(!spendAP(1))return;
-  const t=pick(PROJECT_TEMPLATES[theme]);
+  const t=pickUnused(PROJECT_TEMPLATES[theme])||pick(PROJECT_TEMPLATES[theme]);
   if(!title) title=t[0];
+  const existing=findActiveByTitle(title);
+  if(existing){
+    const mine=isMine(existing);
+    $("modal").innerHTML="<div class='modal'><div class='box'><h2>⚠️ Projeto já existe</h2>"
+      +"<p>Já há um projeto com esse nome tramitando: <b>“"+esc(existing.title)+"”</b>, de autoria de <b>"+esc(existing.authorName)+"</b> ("+party(existing.authorParty).sigla+"), "
+      +(existing.turn===2?"em 2º turno":"na fila para a pauta")+".</p>"
+      +"<p class='muted'>O regimento não aceita protocolar duplicado. "+(mine?"Ele já é seu — articule por ele na aba Projetos.":"Que tal tentar ser <b>coautor</b> do existente? Você defende junto, colhe parte do crédito se virar lei e não gasta sua apresentação da semana.")+"</p>"
+      +"<div class='btnrow'>"
+      +(!mine&&!existing.coauthor?"<button class='btn gold' onclick=\"closeModal();coauthor('"+existing.id+"')\">✍️ Pedir coautoria do existente (1 🤝)</button>":"")
+      +"<button class='btn ghost' onclick='closeModal()'>Escolher outro título</button></div></div></div>";
+    return;
+  }
+  if(usedTitleSet().has(normTitle(title))){
+    toast("⚠️ Um projeto com esse nome já tramitou neste mandato (virou lei ou foi rejeitado). Escolha outro título — use o botão 🎲 para uma sugestão nova.");
+    render(); return;
+  }
+  if(!spendAP(1))return;
   const proj={id:uid(),title,theme,lean:party(S.partyId).ideol*0.7+rnd(-0.4,0.4),pop:clamp(t[2]+ri(-4,8),40,95),
     cost:t[3],authorParty:S.partyId,authorName:S.playerName,turn:1,readySession:S.session+1,
-    lobby:{},speechBonus:{},speechDone:false,coauthor:false,special:false};
+    lobby:{},speechBonus:{},speechDone:false,coauthor:false,special:false,polemico:false,executivo:false,willAsk:false,askDone:true,promise:null};
+  registerTitle(title);
   S.queue.push(proj); S.presentedThisWeek=true; S.stats.presented++;
   toast("📄 Projeto protocolado: “"+title+"”. Entra na fila e pode ir à pauta a partir da próxima sessão. Faça lobby antes da votação!");
   tab="projetos"; save(); render();
 }
 function suggestTitle(){
-  const theme=$("npTheme").value; $("npTitle").value=pick(PROJECT_TEMPLATES[theme])[0];
+  const theme=$("npTheme").value;
+  const t=pickUnused(PROJECT_TEMPLATES[theme]);
+  if(t)$("npTitle").value=t[0];
+  else toast("🎲 Todos os títulos de "+THEMES[theme].label+" já foram usados neste mandato. Escreva um título próprio!");
 }
 function reelectionProb(){
   let p=-18+S.approval*0.85+S.stats.laws*1.6+S.stats.presented*0.8+S.stats.lobby*0.15+S.stats.speeches*0.3;
@@ -815,7 +910,7 @@ function renderProjetos(){
     +"<label>Tema</label><select id='npTheme' onchange='suggestTitle()'>"
     +Object.keys(THEMES).map(k=>"<option value='"+k+"'>"+THEMES[k].icon+" "+THEMES[k].label+"</option>").join("")
     +"</select><label>Título (edite à vontade)</label>"
-    +"<input type='text' id='npTitle' maxlength='110' value='"+esc(pick(PROJECT_TEMPLATES.saude)[0])+"'>"
+    +"<input type='text' id='npTitle' maxlength='110' value='"+esc((pickUnused(PROJECT_TEMPLATES.saude)||PROJECT_TEMPLATES.saude[0])[0])+"'>"
     +"<div class='btnrow'><button class='btn ghost' onclick='suggestTitle()'>🎲 Sugerir título</button>"
     +"<button class='btn gold' onclick='presentProject()' "+(S.presentedThisWeek?"disabled":"")+">"+(S.presentedThisWeek?"Já apresentou nesta semana":"Protocolar projeto")+"</button></div></div>";
   h+="<div class='card'><h2>🗂️ Fila de projetos ("+S.queue.length+")</h2>"
@@ -916,7 +1011,7 @@ function renderSetup(){
 }
 function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=party(id).bloco;renderSetup();}
 function tryStart(){setup.nome=$("suName").value;if(setup.partyId)startGame();}
-function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
+function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
 function showHelp(){
   $("modal").innerHTML="<div class='modal'><div class='box'><h2>❓ Como jogar</h2>"
   +"<p><b>Objetivo:</b> terminar as 12 semanas (36 sessões) bem avaliado e se reeleger.</p>"
