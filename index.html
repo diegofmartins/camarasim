@@ -139,6 +139,23 @@ footer{font-size:.82rem;line-height:1.6}
   table{font-size:.86rem}
   td,th{padding:8px 4px}
 }
+
+/* ===== transição entre itens/sessões ===== */
+#transition{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#173f27,#0f2f1d);color:#f7efd2;text-align:center;padding:24px;cursor:pointer}
+#transition .box{max-width:420px;width:100%;animation:transIn .45s ease both}
+#transition .icon{font-size:3rem;display:block;margin-bottom:10px;animation:gavel 1s ease infinite alternate}
+#transition h2{font-size:1.6rem;margin:0 0 8px;color:#fff}
+#transition p{opacity:.92;margin:.4em 0}
+#transition .big{font-size:1.15rem;font-weight:700;color:var(--gold2)}
+#transition .loadbar{height:8px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin:20px auto 10px;max-width:300px}
+#transition .loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),#fff2c4);border-radius:99px;animation:loadFill var(--dur,2.4s) linear forwards}
+#transition .tap{font-size:.8rem;opacity:.65}
+@keyframes transIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes gavel{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes loadFill{from{width:0}to{width:100%}}
+.stat.pulse{animation:apPulse 1.2s ease 2;border-color:var(--gold)}
+@keyframes apPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07);background:#fdf3d0}}
 </style>
 </head>
 <body>
@@ -153,6 +170,7 @@ footer{font-size:.82rem;line-height:1.6}
   Os posicionamentos partidários são inspirados, de forma genérica, no espectro político de câmaras municipais brasileiras.
 </footer>
 <div id="modal"></div>
+<div id="transition" onclick="hideTransition()"></div>
 <script>
 "use strict";
 /* ============ DADOS ============ */
@@ -353,7 +371,7 @@ function startGame(){
     session:1,approval:52,execSupport:50+(b?b.exec:0),ap:5,presentedThisWeek:false,
     relations:{},npcs:genNPCs(p.id),queue:[],pauta:[],pautaObjs:{},pautaIdx:0,phase:"pauta",
     lastResult:null,pressQ:null,pressIdx:0,speechLog:"",
-    credits:{},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
+    credits:{},sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
     log:["Mandato iniciado. Boa sorte, vereador(a)!"],finished:false,term:1};
   for(const q of PARTIES){
     let r=q.id===p.id?35:0;
@@ -378,7 +396,7 @@ function buildPauta(){
   S.pauta=chosen.map(p=>p.id); S.pautaObjs={};
   for(const pr of chosen) S.pautaObjs[pr.id]=pr;
   S.queue=S.queue.filter(p=>!S.pauta.includes(p.id));
-  S.pautaIdx=0; S.phase="pauta"; S.speechLog="";
+  S.pautaIdx=0; S.phase="pauta"; S.speechLog=""; S.sessStats={voted:0,approved:0,laws:0};
 }
 function findProj(id){return (S.pautaObjs&&S.pautaObjs[id])||S.queue.find(p=>p.id===id);}
 function pautaObjs(){return S.pauta.map(id=>S.pautaObjs[id]).filter(Boolean);}
@@ -490,6 +508,9 @@ function castVote(playerVote){
     if(Math.random()<pr){sim++;byParty[n.partyId].sim++;}else{nao++;byParty[n.partyId].nao++;}
   }
   S.stats.votes++;
+  S.sessStats=S.sessStats||{voted:0,approved:0,laws:0};
+  S.sessStats.voted++; if(sim>=neededVotes(proj))S.sessStats.approved++;
+  if(sim>=neededVotes(proj)&&proj.turn===2)S.sessStats.laws++;
   const need=neededVotes(proj), approved=sim>=need;
   let effect="";
   if(approved&&proj.turn===1){
@@ -538,20 +559,51 @@ function castVote(playerVote){
     sim,nao,need,approved,byParty,effect,playerVote};
   S.phase="result"; save(); render();
 }
+let transTimer=null;
+function showTransition(icon,title,lines,ms){
+  const el=$("transition"); if(!el)return;
+  el.style.setProperty("--dur",(ms/1000)+"s");
+  el.innerHTML="<div class='box'><span class='icon'>"+icon+"</span><h2>"+title+"</h2>"
+    +lines.map(l=>"<p>"+l+"</p>").join("")
+    +"<div class='loadbar'><i></i></div><p class='tap'>toque para continuar</p></div>";
+  el.style.display="flex";
+  clearTimeout(transTimer); transTimer=setTimeout(hideTransition,ms);
+}
+function hideTransition(){const el=$("transition");if(el)el.style.display="none";clearTimeout(transTimer);}
+function sessionSummary(){
+  const st=S.sessStats||{voted:0,approved:0,laws:0};
+  return st.voted+" projeto(s) votado(s) · "+st.approved+" aprovado(s)"+(st.laws?" · "+st.laws+" virou(aram) lei":"");
+}
 function nextItem(){
   S.pautaIdx++; S.speechLog="";
-  if(S.pautaIdx>=S.pauta.length){ endSession(); }
-  else {S.phase="pauta"; save(); render();}
+  if(S.pautaIdx>=S.pauta.length){ endSession(); return; }
+  S.phase="pauta"; save(); render();
+  const proj=currentProj();
+  showTransition("📋","Próximo item da pauta",
+    ["<span class='big'>Item "+(S.pautaIdx+1)+" de "+S.pauta.length+"</span>",
+     proj?esc(proj.title)+" ("+proj.turn+"º turno)":""],1500);
 }
 function endSession(){
-  if(S.session>=36){ S.phase="election"; S.finished=true; save(); render(); return; }
-  if(S.session%3===0 && !S.pressDoneForWeek){ /* fim da semana: imprensa */
-    S.pressQ=PRESS[S.pressIdx%PRESS.length]; S.pressIdx++; S.pressDoneForWeek=true; S.phase="press"; save(); render(); return;
+  const done=S.session, summary=sessionSummary();
+  if(S.session>=36){
+    S.phase="election"; S.finished=true; save(); render();
+    showTransition("🗳️","Fim do mandato",
+      ["Sessão "+done+" encerrada — pauta esgotada.",summary,
+       "<span class='big'>Apuração dos votos…</span>"],3000);
+    return;
   }
-  advanceSession();
+  if(S.session%3===0 && !S.pressDoneForWeek){ /* fim da semana: imprensa */
+    S.pressQ=PRESS[S.pressIdx%PRESS.length]; S.pressIdx++; S.pressDoneForWeek=true; S.phase="press"; save(); render();
+    showTransition("🔔","Sessão "+done+" encerrada",
+      ["Pauta esgotada · "+summary,
+       "<span class='big'>Fim da semana "+weekOf()+"</span>",
+       "📰 Coletiva de imprensa a seguir — os repórteres já estão na porta."],3000);
+    return;
+  }
+  advanceSession("🔔 Sessão "+done+" encerrada — pauta esgotada.",summary);
 }
-function advanceSession(){
-  S.session++; S.ap=5; S.pressDoneForWeek=false;
+function advanceSession(prevTitle,prevSummary){
+  S.session++; S.ap=5; S.apPulse=true; S.pressDoneForWeek=false;
   if((S.session-1)%3===0) S.presentedThisWeek=false;
   S.approval=clamp(S.approval+(52-S.approval)*0.10,5,92);
   for(const k in S.relations) S.relations[k]*=0.94;
@@ -560,8 +612,14 @@ function advanceSession(){
     S.queue.push(genProject(ap.id,aut.nome));
   }
   buildPauta();
-  toast("🔔 Sessão "+S.session+" de 36 — "+dayOf()+", semana "+weekOf()+" de 12. Pauta com "+S.pauta.length+" projeto(s). Articulação renovada: 5 pontos.");
+  toast("🔔 Sessão "+S.session+" de 36 — "+dayOf()+", semana "+weekOf()+" de 12. Pauta com "+S.pauta.length+" projeto(s). Articulação restabelecida: 🤝 5/5.");
   save(); render();
+  setTimeout(()=>{S.apPulse=false;},2600);
+  showTransition("🌅","Novo dia na Câmara",
+    [(prevTitle||"")+(prevSummary?"<br>"+prevSummary:""),
+     "<span class='big'>Sessão "+S.session+" de 36 — "+dayOf()+"</span>",
+     "Semana "+weekOf()+" de 12 · pauta com "+S.pauta.length+" projeto(s)",
+     "🤝 <b>Pontos de articulação restabelecidos: 5/5</b>"],3200);
 }
 function answerPress(i){
   const a=S.pressQ.a[i];
@@ -572,7 +630,7 @@ function answerPress(i){
   }
   S.execSupport=clamp(S.execSupport+a[2],0,100);
   toast("📰 Imprensa: “"+a[0]+"” — aprovação "+(a[1]>=0?"+":"")+(a[1]*0.3).toFixed(1)+"%, relações com base "+(a[2]>=0?"+":"")+a[2]+" e oposição "+(a[3]>=0?"+":"")+a[3]+".");
-  S.pressQ=null; advanceSession();
+  S.pressQ=null; advanceSession("📰 Coletiva encerrada.","");
 }
 /* ============ LOBBY / ARTICULAÇÃO ============ */
 function spendAP(n){ if(S.ap<n){toast("⚠️ Sem pontos de articulação nesta sessão. Eles renovam na próxima sessão.");render();return false;} S.ap-=n; S.stats.lobby++; return true; }
@@ -666,7 +724,7 @@ function statsHTML(){
   +"<div class='stat'><b>"+S.session+"/36</b><span>Sessão · "+dayOf().split("-")[0]+"</span></div>"
   +"<div class='stat'><b>"+Math.round(S.approval)+"%</b><span>Aprovação</span><div class='bar'><i style='width:"+S.approval+"%'></i></div></div>"
   +"<div class='stat'><b>"+rp+"%</b><span>Chance de reeleição</span><div class='bar'><i style='width:"+rp+"%'></i></div></div>"
-  +"<div class='stat'><b>🤝 "+S.ap+"</b><span>Articulação</span></div>"
+  +"<div class='stat"+(S.apPulse?" pulse":"")+"'><b>🤝 "+S.ap+"/5</b><span>Articulação</span></div>"
   +"<div class='stat'><b>📜 "+S.stats.laws+"</b><span>Leis aprovadas</span></div>"
   +"<div class='stat'><b>"+(S.queue.length+S.pauta.length-S.pautaIdx)+"</b><span>Projetos na fila</span></div>"
   +"</div>";
@@ -716,7 +774,7 @@ function renderPlenario(){
       +"<p class='muted' style='text-align:center'>Eram necessários "+r.need+" votos de 38.</p><table><tr><th>Partido</th><th>SIM</th><th>NÃO</th><th>Cadeiras</th></tr>";
     for(const p of PARTIES){const b=r.byParty[p.id];h+="<tr><td>"+chip(p.id)+" "+p.nome+"</td><td><b>"+b.sim+"</b></td><td>"+b.nao+"</td><td>"+b.total+"</td></tr>";}
     h+="</table><div class='toast'>"+r.effect+"</div>"
-      +"<div class='btnrow'><button class='btn gold' onclick='nextItem()'>"+(S.pautaIdx+1>=S.pauta.length?"Encerrar a sessão 🔔":"Próximo item da pauta →")+"</button></div></div>";
+      +"<div class='btnrow'><button class='btn gold' onclick='nextItem()'>"+(S.pautaIdx+1>=S.pauta.length?(S.session>=36?"Encerrar o mandato 🗳️":(S.session%3===0?"Encerrar a sessão e ir à coletiva 📰":"Encerrar a sessão e ir ao próximo dia 🔔")):"Votar o próximo projeto →")+"</button></div></div>";
     return h;
   }
   if(S.phase==="press"&&S.pressQ){
@@ -740,9 +798,9 @@ function renderPlenario(){
   }
   const proj=currentProj();
   h+="<div class='card'><h2>🔔 Sessão "+S.session+" — "+dayOf()+" (semana "+weekOf()+" de 12)</h2>"
-    +"<p class='muted'>Pauta: "+S.pauta.length+" projeto(s) · item "+(S.pautaIdx+1)+" de "+S.pauta.length+". Esgotada a pauta, a sessão encerra. Sessões seg/ter/qua; imprensa ao fim de cada semana.</p></div>";
+    +"<p class='muted'>📋 Item <b>"+(S.pautaIdx+1)+" de "+S.pauta.length+"</b> da pauta de hoje · 🤝 articulação: <b>"+S.ap+"/5</b> (restabelece a cada sessão). Esgotada a pauta, a sessão encerra e começa o próximo dia. Sessões seg/ter/qua; imprensa ao fim de cada semana.</p></div>";
   if(proj){h+=projCard(proj,{speech:true,vote:true});maybeAskVote(proj);}
-  else h+="<div class='card'><p>Pauta esgotada.</p><div class='btnrow'><button class='btn gold' onclick='nextItem()'>Encerrar a sessão 🔔</button></div></div>";
+  else h+="<div class='card'><p>Pauta esgotada.</p><div class='btnrow'><button class='btn gold' onclick='nextItem()'>Encerrar a sessão e ir ao próximo dia 🔔</button></div></div>";
   const rest=pautaObjs().slice(S.pautaIdx+1);
   if(rest.length){
     h+="<div class='card'><h3>📋 Ainda na pauta de hoje</h3>";
