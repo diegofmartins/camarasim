@@ -440,6 +440,9 @@ const PRESS=[
 
 /* coletiva mais desafiadora: perguntas capciosas, toda resposta tem custo */
 PRESS.push(...[{"q": "Um assessor do seu gabinete é parente de um colega de partido. Isso é nepotismo cruzado, vereador(a)?", "a": [["É cargo de confiança, com currículo público. Se houver irregularidade, que se apure — inclusive no meu gabinete.", 5, -2, 4], ["Não vou discutir nomeações da minha equipe com a imprensa.", -8, 2, -4], ["Todo mundo indica gente de confiança. Não vejo problema nenhum.", -6, 5, -6]]}, {"q": "Sua emenda foi para o bairro onde o senhor(a) teve mais votos. Coincidência?", "a": [["Foi para onde a fila de espera é maior. Os dados estão no portal, bairro a bairro.", 6, 0, 2], ["Represento quem confiou em mim, sim. E também quem não votou.", 1, 3, -2], ["Emenda é do vereador, destino como eu entender melhor.", -7, 4, -5]]}, {"q": "O senhor(a) faltou a sessões recentes. O eleitor paga para o vereador faltar?", "a": [["Faltei e registro: estava em agenda externa nos bairros, com relatório publicado.", 3, 1, 1], ["Falta justificada é direito. Não devo satisfação além do regimento.", -8, 3, -3], ["Reconheço: não deveria ter faltado. Não se repetirá sem motivo grave.", 6, -1, 3]]}, {"q": "A Câmara discute aumentar o próprio salário. O senhor(a) vota a favor?", "a": [["Não. Com a cidade apertada, aumento para vereador é indefensável.", 8, -4, 5], ["Voto a favor: mandato precisa ser bem remunerado para atrair bons quadros.", -9, 6, -6], ["Sigo a orientação do meu partido, seja ela qual for.", -5, 4, -2]]}, {"q": "O prefeito, seu aliado, é alvo de investigação. O senhor(a) mantém o apoio?", "a": [["Apoio ao governo não é cheque em branco: que se investigue, e o prefeito se defenda.", 4, -6, 6], ["É perseguição política. Estou com o prefeito até o fim.", -5, 9, -8], ["Não comento investigação em andamento. Próxima pergunta.", -7, 1, -3]]}, {"q": "Na campanha o senhor(a) prometeu uma obra que não saiu do papel. Mentiu para o eleitor?", "a": [["Prometi e cobro toda semana: a obra está travada na licitação, e mostro os ofícios.", 5, 0, 2], ["Campanha é campanha. Governar é outra coisa.", -10, 2, -5], ["A culpa é da burocracia e da oposição, que trava tudo.", -3, 6, -7]]}, {"q": "Seu gabinete gastou acima da média da Câmara. O que o senhor(a) fez com esse dinheiro?", "a": [["Cada nota está no portal da transparência. Convido a imprensa a conferir item a item.", 7, -1, 3], ["Gasto de gabinete é verba prevista em lei. Está tudo dentro do limite.", -4, 3, -2], ["Quem gasta pouco é porque não trabalha. Eu trabalho.", -6, 5, -4]]}, {"q": "O senhor(a) votou contra a orientação do próprio partido. Vai ser punido?", "a": [["Votei com a minha consciência e com o meu eleitor. Assumo as consequências.", 6, -3, 4], ["Foi um engano de leitura da pauta. Não se repetirá.", -6, 4, -2], ["Partido não é dono do meu voto. E quem não gostou, que me expulse.", 2, -7, 5]]}, {"q": "Moradores dizem que o senhor(a) só visita o bairro de carro, sem descer. É verdade?", "a": [["Desço, ouço e anoto. A próxima visita é sábado, convido a imprensa a acompanhar.", 7, 1, 2], ["Minha agenda é cheia demais para esse tipo de encenação.", -9, 2, -4], ["Quem diz isso é adversário político plantando notícia.", -5, 4, -5]]}, {"q": "Um projeto polêmico que o senhor(a) apoiou virou piada nacional. Arrependimento?", "a": [["Defendi porque acredito. Piada passa, a lei fica — e o tempo julga.", 2, 2, -1], ["Se eu soubesse da repercussão, teria votado contra.", -7, -2, -3], ["A imprensa adora ridicularizar a Câmara. Não vou me desculpar por votar.", -3, 6, -5]]}, {"q": "O orçamento do ano que vem corta verba de áreas sociais. Seu voto é SIM ou NÃO?", "a": [["Voto SIM com emendas para recompor o social. Orçamento rejeitado é pior para a cidade.", 3, 5, -4], ["Voto NÃO: não assino corte em quem mais precisa, custe o que custar.", 5, -7, 7], ["Ainda estou estudando. Decido na hora da votação.", -6, -1, -2]]}, {"q": "O senhor(a) apagou uma postagem antiga que criticava o prefeito. Mudou de opinião ou de lado?", "a": [["Mudei de opinião com fatos novos, e explico quais são, um a um.", 4, 3, -2], ["Minha rede social é minha. Apago o que eu quiser.", -8, 2, -4], ["Aquela postagem era de outro momento político. Hoje o governo merece apoio.", -4, 7, -6]]}]);
+
+/* brigas surpresa no plenário: resposta à imprensa com impacto forte na popularidade */
+const INCIDENTS=[{"t": "Bate-boca no plenário: {nome} ({partido}) gritou que você “só aparece para a foto” e o vídeo já está circulando. A imprensa espera você na porta.", "a": [["“Foto eu tiro trabalhando. Quem quiser conferir, meu gabinete e minha agenda são públicos.”", 2.8, 1, 1], ["“Quem grita é quem não tem voto. Eu tenho trabalho para mostrar.”", 1.2, -4, 4], ["Sair pelos fundos, sem falar com a imprensa.", -4.2, 0, -2]]}, {"t": "Microfone aberto: vazou um áudio seu chamando um colega de “preguiçoso” nos bastidores. O trecho virou meme em uma hora.", "a": [["Pedir desculpas públicas ao colega, na tribuna e para as câmeras.", 2.2, 3, 3], ["“Falei e repito: tem gente que não trabalha nesta Casa.”", -1.8, -6, 5], ["Dizer que o áudio foi editado e atacar quem vazou.", -4.6, -2, -4]]}, {"t": "Vaias da galeria: moradores protestaram contra um voto seu e um eleitor gritou seu nome pedindo explicação, com tudo filmado.", "a": [["Descer até a galeria, ouvir os moradores e explicar o voto olho no olho.", 3.4, 0, 2], ["Pedir à presidência que esvazie a galeria por desordem.", -4.8, 4, -5], ["Ignorar as vaias e seguir a sessão como se nada fosse.", -2.6, 1, -1]]}, {"t": "Acusação surpresa: {nome} ({partido}) afirmou no plenário que você prometeu voto em troca de cargo para um aliado. Não apresentou prova, mas a manchete já saiu.", "a": [["“Acusação sem prova é palanque. Se tiver documento, apresente; eu abro meu gabinete à apuração.”", 3.0, 2, 2], ["Processar o colega por calúnia e anunciar isso à imprensa.", 0.6, -5, 3], ["Responder com outra acusação: “ele sabe bem como isso funciona”.", -3.4, -3, -3]]}, {"t": "Vídeo viral: um corte de 12 segundos do seu discurso, fora de contexto, faz parecer que você defendeu o contrário do que disse. Já tem milhões de visualizações.", "a": [["Publicar o vídeo completo com a legenda: “12 segundos de corte, 4 minutos de verdade”.", 3.6, 1, 1], ["Atacar a imprensa e os “perfis de fake news” sem mostrar o original.", -2.8, 3, -4], ["Esperar a onda passar, sem se pronunciar.", -3.8, 0, -2]]}, {"t": "Troca de farpas com {nome} ({partido}) virou empurra-empurra perto da mesa diretora. Ninguém se machucou, mas a foto é péssima para todos.", "a": [["“Passou do ponto, dos dois lados. Peço desculpas à Casa e ao eleitor.”", 2.6, 4, 4], ["“Ele encostou primeiro. Não levo desaforo para casa.”", -1.4, -5, 4], ["Culpar a segurança da Câmara pela confusão.", -3.2, -2, -2]]}, {"t": "Um eleitor interpela você na saída: “Vereador, o senhor prometeu e não cumpriu!” — com celular gravando e repórter do lado.", "a": [["Parar, ouvir a cobrança inteira e marcar reunião no bairro na mesma semana.", 3.2, 0, 1], ["“Isso é armação de adversário. Não caio nessa.”", -4.4, 3, -4], ["Responder andando, sem parar: “estou atrasado para outra agenda”.", -3.0, 0, -1]]}, {"t": "Boato de bastidor: um blog afirma que você negocia trocar de partido por uma secretaria. Seu telefone não para de tocar.", "a": [["“Não troco de partido nem de lado. Meu compromisso é com quem me elegeu.”", 2.4, 2, 2], ["“Não confirmo nem desminto. Política é dinâmica.”", -3.6, -3, -3], ["Atacar o blog e ameaçar processar o jornalista.", -2.2, 4, -5]]}, {"t": "Durante a sessão, {nome} ({partido}) exibiu um cartaz com uma frase sua antiga, contradizendo seu voto de hoje. A galeria riu.", "a": [["Rir junto e explicar: “mudei de posição porque os dados mudaram — e mostro quais”.", 2.9, 1, 2], ["Exigir que o cartaz seja retirado e o colega punido.", -3.4, 3, -4], ["Fingir que não viu e continuar o discurso.", -1.8, 0, -1]]}, {"t": "Um assessor seu foi filmado discutindo feio com um servidor da Câmara. O vídeo associa a briga ao seu nome.", "a": [["Assumir a responsabilidade, pedir desculpas ao servidor e anunciar apuração interna.", 2.7, 2, 3], ["“Assessor não é vereador. Não respondo por ele.”", -4.0, 1, -3], ["Demitir o assessor na hora, diante das câmeras.", 0.4, -2, 2]]}];
 const THEME_ARGS={
  saude:{problema:"a fila e a espera por atendimento nos postos de saúde",beneficio:"atendimento mais rápido e perto de casa",publico:"quem depende do SUS no bairro"},
  educacao:{problema:"a estrutura precária e a falta de oportunidades na rede municipal de ensino",beneficio:"escola melhor para alunos, professores e famílias",publico:"as crianças e os jovens da rede municipal"},
@@ -780,8 +783,8 @@ function castVote(playerVote){
     effect=proj.loa?"<i class='ic ic-chart'></i> LOA aprovada em 1º turno! Volta na próxima sessão para o 2º turno — a articulação do orçamento continua.":"Aprovado em 1º turno! Volta na próxima sessão para o 2º turno.";
   }else if(approved&&proj.turn===2){
     S.stats.laws++;
-    let gain=(proj.pop-60)/20+(proj.authorParty===S.partyId?1.2:0)+(proj.coauthor?0.7:0);
-    if(proj.polemico)gain+=rnd(-1.2,1.8);
+    let gain=(proj.pop-60)/25+(proj.authorParty===S.partyId?0.8:0)+(proj.coauthor?0.5:0);
+    if(proj.polemico)gain+=rnd(-2.2,2.4);
     if(proj.loa)gain+=0.8;
     S.approval=clamp(S.approval+gain,5,92);
     S.relations[proj.authorParty]=clamp((S.relations[proj.authorParty]||0)+4,-60,80);
@@ -906,6 +909,19 @@ function endSession(){
        "<span class='big'>Apuração dos votos…</span>"],0,true);
     return;
   }
+  if(Math.random()<0.32 && S.session-(S.lastIncidentSession||-9)>=3){
+    const npc=pick(S.npcs.filter(n=>n.partyId!==S.partyId))||{nome:"Um colega",partyId:"udb"};
+    S.incident={idx:Math.floor(Math.random()*INCIDENTS.length),nome:npc.nome,partido:(PARTIES.find(x=>x.id===npc.partyId)||{}).sigla||""};
+    S.lastIncidentSession=S.session; S.phase="incident"; save(); render();
+    showTransition("<i class='ic ic-flame'></i>","Confusão no plenário",
+      ["Sessão "+done+" encerrada — "+summary,
+       "<span class='big'>Briga surpresa no plenário!</span>",
+       "A imprensa já está na porta esperando sua versão. Sua resposta pode fazer a popularidade despencar — ou disparar."],0,true);
+    return;
+  }
+  proceedEndSession(done,summary);
+}
+function proceedEndSession(done,summary){
   if(S.session%3===0 && !S.pressDoneForWeek){ /* fim da semana: imprensa */
     S.pressBag=(S.pressBag&&S.pressBag.length)?S.pressBag:PRESS.map((_,i)=>i).sort(()=>Math.random()-0.5);
     S.pressQ=PRESS[S.pressBag.pop()]; S.pressIdx++; S.pressDoneForWeek=true; S.phase="press"; save(); render();
@@ -920,7 +936,7 @@ function endSession(){
 function advanceSession(prevTitle,prevSummary){
   S.session++; S.ap=5; S.apPulse=true; S.pressDoneForWeek=false;
   if((S.session-1)%3===0) S.presentedThisWeek=false;
-  S.approval=clamp(S.approval+(52-S.approval)*0.10,5,92);
+  S.approval=clamp(S.approval+(48-S.approval)*0.10,5,92);
   for(const k in S.relations) S.relations[k]*=0.94;
   while(S.queue.filter(p=>p.readySession<=S.session).length<6){
     const ap=pick(PARTIES); const aut=pick(S.npcs.filter(n=>n.partyId===ap.id))||{nome:"Colega"};
@@ -936,6 +952,41 @@ function advanceSession(prevTitle,prevSummary){
      "Semana "+weekOf()+" de 12 · pauta com "+S.pauta.length+" projeto(s)"+(S.loaJustArrived?"<br><span class='big'><i class='ic ic-chart'></i> O prefeito enviou a LOA — orçamento do próximo ano na pauta!</span>":""),
      "<i class='ic ic-people'></i> <b>Pontos de articulação restabelecidos: 5/5</b>"],0,true);
   S.loaJustArrived=false;
+}
+function answerIncident(i){
+  const ev=INCIDENTS[S.incident.idx], a=ev.a[i];
+  const aprovAntes=S.approval;
+  S.approval=clamp(S.approval+a[1],5,92);
+  for(const p of PARTIES){
+    if(p.bloco==="gestao") S.relations[p.id]=clamp((S.relations[p.id]||0)+a[2],-60,80);
+    if(p.bloco==="direitos") S.relations[p.id]=clamp((S.relations[p.id]||0)+a[3],-60,80);
+  }
+  S.execSupport=clamp(S.execSupport+a[2],0,100);
+  const dAprov=S.approval-aprovAntes;
+  S.incident=null; S.phase="pauta"; save(); render();
+  const fmt=v=>((v>0?"+":"")+v.toFixed(1).replace(".",","));
+  const sinal=v=>v>0?"<b style='color:var(--ok)'>"+fmt(v)+"</b>":v<0?"<b style='color:var(--red)'>"+fmt(v)+"</b>":"<b>0</b>";
+  const sinalInt=v=>v>0?"<b style='color:var(--ok)'>+"+v+"</b>":v<0?"<b style='color:var(--red)'>"+v+"</b>":"<b>0</b>";
+  let manchete;
+  if(dAprov>=2.5)manchete="Virada de jogo: sua resposta dominou o noticiário e a popularidade disparou.";
+  else if(dAprov<=-3)manchete="Desastre de imagem: a resposta virou o assunto da semana — pelo pior motivo.";
+  else if(dAprov<0)manchete="A briga custou caro: a repercussão foi negativa e os adversários aproveitaram.";
+  else manchete="Você segurou a onda: a confusão rendeu manchete, mas não arranhou sua imagem.";
+  $("modal").innerHTML="<div class='modal'><div class='box'><h2><i class='ic ic-flame'></i> Repercussão da briga</h2>"
+    +"<p><b>Você, à imprensa:</b> "+esc(a[0])+"</p>"
+    +"<p>"+manchete+"</p>"
+    +"<table><colgroup><col style='width:52%'><col style='width:24%'><col style='width:24%'></colgroup>"
+    +"<tr><th>Repercussão</th><th>Variação</th><th>Agora</th></tr>"
+    +"<tr><td>Popularidade (aprovação)</td><td>"+sinal(dAprov)+"%</td><td>"+S.approval.toFixed(1).replace(".",",")+"%</td></tr>"
+    +"<tr><td>Relação com a base do governo</td><td>"+sinalInt(a[2])+"</td><td>"+Math.round(S.relations.pgm)+"/"+Math.round(S.relations.ple)+"</td></tr>"
+    +"<tr><td>Relação com a oposição</td><td>"+sinalInt(a[3])+"</td><td>"+Math.round(S.relations.ptd)+"/"+Math.round(S.relations.pva)+"</td></tr>"
+    +"</table>"
+    +"<div class='btnrow'><button class='btn gold' onclick='continueAfterIncident()'>Continuar</button></div>"
+    +"</div></div>";
+}
+function continueAfterIncident(){
+  closeModal();
+  proceedEndSession(S.session,sessionSummary());
 }
 function continueAfterPress(){
   closeModal();
@@ -1049,6 +1100,7 @@ function suggestTitle(){
 function reelectionProb(){
   let p=-18+S.approval*0.85+S.stats.laws*1.6+S.stats.presented*0.8+S.stats.lobby*0.15+S.stats.speeches*0.3;
   p+=(seatsOf(S.partyId)-6)*0.8+(S.execSupport-50)*0.08;
+  p-=Math.max(0,(S.term||1)-1)*4; /* desgaste: manter-se fica mais difícil a cada mandato */
   return Math.round(clamp(p,3,97));
 }
 
@@ -1131,6 +1183,9 @@ function renewChamber(){
 function continueTerm(){
   const r=renewChamber();
   S.session=1; S.term++; S.finished=false; S.phase="pauta"; S.ap=5; S.presentedThisWeek=false;
+  const aprovAntes=S.approval;
+  S.approval=clamp(52+(S.approval-52)*0.5,5,92);
+  S.execSupport=clamp(50+(S.execSupport-50)*0.5,0,100);
   S.loaSent=false; S.usedTitles=S.queue.map(p=>p.title);
   S.stats={laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0};
   while(S.queue.filter(p=>p.readySession<=1).length<6){
@@ -1144,6 +1199,7 @@ function continueTerm(){
   save(); render();
   let h="<div class='modal'><div class='box'><h2><i class='ic ic-ballot'></i> Nova Câmara — "+S.term+"º mandato</h2>"
     +"<p>A eleição renovou <b>"+r.newcomers.length+" das 38 cadeiras</b> (~"+Math.round(r.newcomers.length/38*100)+"%). Quem chegou agora começa a relação com você <b>do zero</b> — articule para conhecer os novos colegas.</p>"
+    +"<p>A lua de mel acabou: sua popularidade esfriou de <b>"+Math.round(aprovAntes)+"%</b> para <b>"+Math.round(S.approval)+"%</b> e o desgaste de mandato pesa na próxima eleição (chance atual de reeleição: <b>"+reelectionProb()+"%</b>). Vai ter que reconquistar o eleitor.</p>"
     +"<table><colgroup><col style='width:34%'><col style='width:22%'><col style='width:22%'><col style='width:22%'></colgroup>"
     +"<tr><th>Partido</th><th>Antes</th><th>Agora</th><th>Variação</th></tr>";
   for(const q of PARTIES){
@@ -1247,6 +1303,16 @@ function renderPlenario(){
     for(const p of PARTIES){const b=r.byParty[p.id];h+="<tr><td>"+chip(p.id)+"</td><td><b>"+b.sim+"</b></td><td>"+b.nao+"</td><td>"+(b.abst||0)+"</td><td>"+(b.absent||0)+"/"+b.total+"</td></tr>";}
     h+="</table><div class='toast'>"+r.effect+"</div>"
       +"<div class='btnrow'><button class='btn gold' onclick='nextItem()'>"+(S.pautaIdx+1>=S.pauta.length?(S.session>=36?"Encerrar o mandato <i class='ic ic-ballot'></i>":(S.session%3===0?"Encerrar a sessão e ir à coletiva <i class='ic ic-newspaper'></i>":"Encerrar a sessão e ir ao próximo dia <i class='ic ic-bell'></i>")):"Votar o próximo projeto →")+"</button></div></div>";
+    return h;
+  }
+  if(S.phase==="incident"&&S.incident){
+    const ev=INCIDENTS[S.incident.idx];
+    const texto=ev.t.replace("{nome}",esc(S.incident.nome)).replace("{partido}",esc(S.incident.partido));
+    h+="<div class='card'><h2><i class='ic ic-flame'></i> Briga surpresa no plenário</h2>"
+      +"<p style='font-size:1.05rem'>"+texto+"</p>"
+      +"<p class='small muted'>Como você responde à imprensa? A popularidade pode despencar ou disparar de uma vez.</p>";
+    ev.a.forEach((a,i)=>{h+="<button class='choice' onclick='answerIncident("+i+")'>"+esc(a[0])+"</button>";});
+    h+="</div>";
     return h;
   }
   if(S.phase==="press"&&S.pressQ){
