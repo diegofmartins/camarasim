@@ -117,33 +117,37 @@ const PARTIES=[
  {id:"pgm",sigla:"PGM",nome:"Partido da Gestão e Mobilidade",cor:"#1d6fb8",cadeiras:11,ideol:1.2,
   pos:"Centro-direita de gestão: base do prefeito, defende administração eficiente, obras, transporte coletivo e parcerias com a iniciativa privada.",
   base:"Eleitorado que aprova a gestão municipal e usuários do transporte",bonus:"Apoio do Executivo: +relação inicial com a Prefeitura e lobby mais barato na base",
-  blocos:["base","indep"],afin:{mobilidade:2,urbanismo:2,saude:1,educacao:1,transparencia:0,servidores:0,seguranca:1,assistencia:0,ambiente:0,cultura:0,esporte:1,animais:0}},
+  bloco:"gestao",afin:{mobilidade:2,urbanismo:2,saude:1,educacao:1,transparencia:0,servidores:0,seguranca:1,assistencia:0,ambiente:0,cultura:0,esporte:1,animais:0}},
  {id:"pdc",sigla:"PDC",nome:"Partido da Defesa e Costumes",cor:"#274b8f",cadeiras:8,ideol:2.6,
   pos:"Direita conservadora: segurança pública, ordem, valores familiares, liberdade religiosa e rigor com gastos e desvios.",
   base:"Eleitorado conservador, igrejas e bairros que pedem mais segurança",bonus:"Discurso ideológico rende mais; base fiel nas votações de costumes e segurança",
-  blocos:["base","indep"],afin:{seguranca:2,assistencia:0,educacao:0,saude:1,transparencia:1,ambiente:-1,cultura:-1,animais:0,servidores:-1,mobilidade:0,urbanismo:0,esporte:1}},
+  bloco:null,afin:{seguranca:2,assistencia:0,educacao:0,saude:1,transparencia:1,ambiente:-1,cultura:-1,animais:0,servidores:-1,mobilidade:0,urbanismo:0,esporte:1}},
  {id:"ptd",sigla:"PTD",nome:"Partido do Trabalho e Direitos",cor:"#c0392b",cadeiras:6,ideol:-2.4,
   pos:"Esquerda trabalhista: direitos sociais, SUS e escola pública fortes, valorização dos servidores e combate às desigualdades.",
   base:"Sindicatos, servidores e movimentos sociais",bonus:"Aprovação sobe mais com projetos sociais aprovados; oposição aguerrida",
-  blocos:["oposicao","indep"],afin:{saude:2,educacao:2,assistencia:2,servidores:2,transparencia:1,ambiente:1,cultura:1,mobilidade:1,seguranca:-1,urbanismo:0,esporte:0,animais:1}},
+  bloco:"direitos",afin:{saude:2,educacao:2,assistencia:2,servidores:2,transparencia:1,ambiente:1,cultura:1,mobilidade:1,seguranca:-1,urbanismo:0,esporte:0,animais:1}},
  {id:"pva",sigla:"PVA",nome:"Partido da Vida e do Ambiente",cor:"#2e8b57",cadeiras:4,ideol:-1.4,
   pos:"Centro-esquerda ambientalista: clima, parques, ciclovias, proteção animal e participação popular nas decisões.",
   base:"Jovens, ciclistas, protetores de animais e eleitorado verde",bonus:"Imprensa e redes sociais: discursos populares rendem aprovação extra",
-  blocos:["oposicao","indep"],afin:{ambiente:2,animais:2,mobilidade:2,cultura:1,educacao:1,saude:1,transparencia:2,seguranca:0,assistencia:1,urbanismo:1,esporte:1,servidores:0}},
+  bloco:"direitos",afin:{ambiente:2,animais:2,mobilidade:2,cultura:1,educacao:1,saude:1,transparencia:2,seguranca:0,assistencia:1,urbanismo:1,esporte:1,servidores:0}},
  {id:"ple",sigla:"PLE",nome:"Partido Liberal Empreendedor",cor:"#e67e22",cadeiras:5,ideol:1.9,
   pos:"Liberal econômico: menos impostos e burocracia, liberdade para empreender, privatizações e gestão enxuta.",
   base:"Empresários, autônomos e eleitorado anti-imposto",bonus:"Projetos de baixo custo passam mais fácil; discurso técnico convence mais",
-  blocos:["base","indep"],afin:{transparencia:2,urbanismo:1,mobilidade:0,servidores:-2,assistencia:-1,saude:0,educacao:0,seguranca:1,ambiente:0,cultura:0,esporte:0,animais:0}},
+  bloco:"gestao",afin:{transparencia:2,urbanismo:1,mobilidade:0,servidores:-2,assistencia:-1,saude:0,educacao:0,seguranca:1,ambiente:0,cultura:0,esporte:0,animais:0}},
  {id:"udb",sigla:"UDB",nome:"União dos Bairros",cor:"#8e6bbf",cadeiras:4,ideol:0.1,
   pos:"Centro pragmático de bairro: asfalto, iluminação, posto de saúde e quadra no bairro; vota conforme a demanda local, sem amarra ideológica.",
   base:"Associações de moradores e lideranças comunitárias",bonus:"Curinga: articulação rende relação extra com todos os partidos",
-  blocos:["base","indep","oposicao"],afin:{saude:1,educacao:1,mobilidade:1,seguranca:1,esporte:2,urbanismo:1,assistencia:1,ambiente:0,cultura:1,transparencia:0,animais:1,servidores:0}}
+  bloco:null,afin:{saude:1,educacao:1,mobilidade:1,seguranca:1,esporte:2,urbanismo:1,assistencia:1,ambiente:0,cultura:1,transparencia:0,animais:1,servidores:0}}
 ];
 const BLOCS={
- base:{id:"base",nome:"Bloco da Base do Governo",desc:"Sustentação do prefeito na Câmara. Apoio do Executivo, emendas e obras nos bairros — em troca de fidelidade nas votações do governo.",exec:25},
- indep:{id:"indep",nome:"Bloco Independente",desc:"Nem base nem oposição: vota projeto a projeto e negocia com todos. Liberdade total, mas sem padrinho no Executivo.",exec:0},
- oposicao:{id:"oposicao",nome:"Bloco de Oposição",desc:"Fiscaliza o prefeito, denuncia e propõe alternativas. Imprensa adora; o Executivo, nem tanto.",exec:-20}
+ gestao:{id:"gestao",nome:"Bloco da Gestão",posicao:"base do governo",partidos:["pgm","ple"],exec:25,
+  desc:"PGM + PLE: gestão eficiente, obras, transporte e liberdade econômica. Sustenta o prefeito e tende a votar junto nos projetos dos dois partidos."},
+ direitos:{id:"direitos",nome:"Bloco dos Direitos e do Ambiente",posicao:"oposição",partidos:["ptd","pva"],exec:-20,
+  desc:"PTD + PVA: direitos sociais, servidores, meio ambiente e proteção animal. Faz oposição ao prefeito e tende a votar junto nos projetos dos dois partidos."}
 };
+/* PDC e UDB não entraram em bloco: votam projeto a projeto, conforme a pauta. */
+function blocOf(partyId){return party(partyId).bloco;}
+function blocLabel(partyId){const b=blocOf(partyId);return b?BLOCS[b].nome+" ("+BLOCS[b].posicao+")":"Sem bloco partidário";}
 /* 37 nomes inventados e improváveis */
 const NPC_NAMES=["Astolfo Berinjela","Cleonice Girassol","Baltazar Pamonha","Zorilda Capivara","Epitácio Lambreta","Marlúcia Pinhão","Gervásio Chuchu","Odete Beterraba","Plínio Guarda-Chuva","Raimunda Siriema","Teobaldo Quindim","Iracema Jabuticaba","Onofre Panelinha","Sebastiana Araucária","Casemiro Bicicleta","Doralice Melancia","Anastácio Fogão","Quitéria Lambari","Bonifácio Cenoura","Hermengarda Pipoca","Leopoldo Samambaia","Cremilda Goiabada","Valdemar Marmita","Josefina Carambola","Alcebíades Tamborim","Rosalinda Pitanga","Eustáquio Ferrolho","Genoveva Maracujá","Firmino Alpargata","Ambrósia Couve-Flor","Sidônio Apito","Valquíria Jabuti","Petrônio Escada","Lindalva Tamanduá","Osmarino Vitrola","Belarmina Acerola","Tiburcio Girino"];
 const PROJECT_TEMPLATES={
@@ -255,9 +259,9 @@ function genProject(authorPartyId,authorName){
     coauthor:false,special:(theme==="transparencia"||theme==="servidores")&&Math.random()<0.35};
 }
 function startGame(){
-  const p=party(setup.partyId), b=BLOCS[setup.blocId];
-  S={version:1,playerName:setup.nome.trim()||"Vereador(a) Estreante",partyId:p.id,blocId:b.id,
-    session:1,approval:52,execSupport:50+b.exec,ap:5,presentedThisWeek:false,
+  const p=party(setup.partyId), b=p.bloco?BLOCS[p.bloco]:null;
+  S={version:1,playerName:setup.nome.trim()||"Vereador(a) Estreante",partyId:p.id,blocId:p.bloco,
+    session:1,approval:52,execSupport:50+(b?b.exec:0),ap:5,presentedThisWeek:false,
     relations:{},npcs:genNPCs(p.id),queue:[],pauta:[],pautaObjs:{},pautaIdx:0,phase:"pauta",
     lastResult:null,pressQ:null,pressIdx:0,speechLog:"",
     stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0},
@@ -265,9 +269,9 @@ function startGame(){
   for(const q of PARTIES){
     let r=q.id===p.id?35:0;
     if(q.id!==p.id){
-      if(q.blocos.includes(b.id)) r+=12;
-      if(b.id==="base"&&q.blocos.includes("oposicao")&&!q.blocos.includes("base")) r-=12;
-      if(b.id==="oposicao"&&q.blocos.includes("base")&&!q.blocos.includes("oposicao")) r-=12;
+      if(p.bloco&&q.bloco===p.bloco) r+=16;              /* mesmo bloco */
+      else if(p.bloco&&q.bloco&&q.bloco!==p.bloco) r-=12; /* bloco contrário */
+      else r+=4;                                          /* sem bloco: relação neutra/boa */
     }
     S.relations[q.id]=r;
   }
@@ -298,7 +302,11 @@ function voteProb(proj,partyId){
   prob+=(S.relations[partyId]||0)/220;
   if(proj.authorParty===partyId) prob+=0.18;
   if(partyId===S.partyId) prob+=0.10;
-  if(p.blocos.includes(S.blocId)&&(proj.authorParty===S.partyId||proj.coauthor)) prob+=0.06;
+  const authorBloc=blocOf(proj.authorParty);
+  if(authorBloc&&p.bloco&&partyId!==proj.authorParty)
+    prob+= p.bloco===authorBloc ? 0.13 : -0.11;   /* mesmo bloco aprova mais; bloco contrário rejeita mais */
+  if(proj.coauthor&&blocOf(S.partyId)&&p.bloco&&partyId!==S.partyId)
+    prob+= p.bloco===blocOf(S.partyId) ? 0.07 : -0.05;
   prob+=(proj.lobby[partyId]||0)+(proj.speechBonus[partyId]||0);
   prob+=(proj.pop-55)/350;
   prob-=Math.max(0,proj.cost-6)*0.012;
@@ -394,8 +402,8 @@ function answerPress(i){
   const a=S.pressQ.a[i];
   S.approval=clamp(S.approval+a[1]*0.3,5,92); S.stats.press++;
   for(const p of PARTIES){
-    if(p.blocos.includes("base")) S.relations[p.id]=clamp((S.relations[p.id]||0)+a[2],-60,80);
-    if(p.blocos.includes("oposicao")) S.relations[p.id]=clamp((S.relations[p.id]||0)+a[3],-60,80);
+    if(p.bloco==="gestao") S.relations[p.id]=clamp((S.relations[p.id]||0)+a[2],-60,80);
+    if(p.bloco==="direitos") S.relations[p.id]=clamp((S.relations[p.id]||0)+a[3],-60,80);
   }
   S.execSupport=clamp(S.execSupport+a[2],0,100);
   toast("📰 Imprensa: “"+a[0]+"” — aprovação "+(a[1]>=0?"+":"")+(a[1]*0.3).toFixed(1)+"%, relações com base "+(a[2]>=0?"+":"")+a[2]+" e oposição "+(a[3]>=0?"+":"")+a[3]+".");
@@ -613,7 +621,7 @@ function renderArticulacao(){
   let h="<div class='card'><h2>🤝 Articulação — partidos</h2><p class='muted'>Você tem <b>"+S.ap+" ponto(s)</b> nesta sessão. Conversar custa 1 🤝 e melhora a relação, que pesa em todas as votações.</p><table><colgroup><col style='width:33%'><col style='width:15%'><col style='width:24%'><col style='width:28%'></colgroup><tr><th>Partido</th><th>Cadeiras</th><th>Relação</th><th></th></tr>";
   for(const p of PARTIES){
     const r=Math.round(S.relations[p.id]);
-    h+="<tr><td>"+chip(p.id)+"<br><span class='small muted'>"+p.nome+"</span></td><td>"+p.cadeiras+"</td>"
+    h+="<tr><td>"+chip(p.id)+"<br><span class='small muted'>"+p.nome+"<br>"+blocLabel(p.id)+"</span></td><td>"+p.cadeiras+"</td>"
       +"<td><b>"+(r>0?"+":"")+r+"</b><div class='relbar'><i style='width:"+clamp(50+r,2,100)+"%'></i></div></td>"
       +"<td>"+(p.id===S.partyId?"<span class='small muted'>seu partido</span>":"<button class='btn small' onclick=\"lobbyParty('"+p.id+"')\">Conversar<br><small>(1 🤝)</small></button>")+"</td></tr>";
   }
@@ -631,7 +639,7 @@ function renderMandato(){
   const rp=reelectionProb();
   let h="<div class='card'><h2>🧑‍⚖️ Meu mandato</h2>"
     +"<p>"+chip(S.partyId)+" <b>"+esc(S.playerName)+"</b> · "+party(S.partyId).nome+"<br>"
-    +"<span class='muted'>"+BLOCS[S.blocId].nome+" · mandato nº "+S.term+" · semana "+weekOf()+" de 12</span></p>"
+    +"<span class='muted'>"+blocLabel(S.partyId)+" · mandato nº "+S.term+" · semana "+weekOf()+" de 12</span></p>"
     +hemicycle()
     +"<div class='kv'><div><b>"+Math.round(S.approval)+"%</b>aprovação do eleitorado</div>"
     +"<div><b>"+rp+"%</b>probabilidade de reeleição</div>"
@@ -660,30 +668,30 @@ function renderSetup(){
     +"<h3>1) Escolha seu partido</h3><div class='partygrid'>";
   for(const p of PARTIES){
     h+="<button class='party"+(setup.partyId===p.id?" sel":"")+"' onclick=\"chooseParty('"+p.id+"')\">"
-      +chip(p.id)+" <span class='tag'>"+p.cadeiras+" cadeiras</span><h3>"+p.nome+"</h3>"
+      +chip(p.id)+" <span class='tag'>"+p.cadeiras+" cadeiras</span> <span class='tag'>"+blocLabel(p.id)+"</span><h3>"+p.nome+"</h3>"
       +"<p>"+p.pos+"</p><p class='muted'><b>Base:</b> "+p.base+"</p><p class='muted'><b>Bônus:</b> "+p.bonus+"</p></button>";
   }
   h+="</div>";
   if(setup.partyId){
     const p=party(setup.partyId);
-    h+="<h3>2) Escolha seu bloco partidário</h3><div class='blocgrid'>";
-    for(const bid of p.blocos){
-      const b=BLOCS[bid];
-      h+="<button class='party"+(setup.blocId===bid?" sel":"")+"' onclick=\"chooseBloc('"+bid+"')\"><h3>"+b.nome+"</h3><p>"+b.desc+"</p></button>";
+    h+="<h3>2) Bloco partidário (preestabelecido)</h3>";
+    if(p.bloco){const b=BLOCS[p.bloco];
+      h+="<div class='toast'>🧩 O "+p.sigla+" faz parte do <b>"+b.nome+"</b> ("+b.posicao+"), com "+b.partidos.map(id=>party(id).sigla).join(" + ")+".<br><span class='small'>"+b.desc+" Colegas de bloco tendem a aprovar seus projetos; o bloco contrário tende a rejeitar — é tendência, não certeza: lobby e discurso viram votos.</span></div>";
+    }else{
+      h+="<div class='toast'>🧩 O "+p.sigla+" <b>não entrou em bloco</b>: vota projeto a projeto, conforme a pauta, e negocia com todos. Liberdade total — mas sem a força de um bloco empurrando seus projetos.</div>";
     }
-    h+="</div>";
   }
-  h+="<div class='btnrow'><button class='btn gold' onclick='tryStart()' "+((setup.partyId&&setup.blocId)?"":"disabled")+">🏛️ Tomar posse e começar</button></div></div>";
+  h+="<div class='btnrow'><button class='btn gold' onclick='tryStart()' "+(setup.partyId?"":"disabled")+">🏛️ Tomar posse e começar</button></div></div>";
   $("app").innerHTML=h;
 }
-function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=null;renderSetup();}
-function chooseBloc(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.blocId=id;renderSetup();}
-function tryStart(){setup.nome=$("suName").value;if(setup.partyId&&setup.blocId)startGame();}
-function continueSaved(){const s=loadSave();if(s){S=s;tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
+function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=party(id).bloco;renderSetup();}
+function tryStart(){setup.nome=$("suName").value;if(setup.partyId)startGame();}
+function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
 function showHelp(){
   $("modal").innerHTML="<div class='modal'><div class='box'><h2>❓ Como jogar</h2>"
   +"<p><b>Objetivo:</b> terminar as 12 semanas (36 sessões) bem avaliado e se reeleger.</p>"
   +"<p><b>Plenário:</b> cada sessão (seg/ter/qua) tem pauta com até 2 projetos. Nos seus projetos (ou coautorias), escolha o discurso de defesa; nos projetos dos colegas, quem defende é o autor. Depois vote SIM, NÃO ou abstenção. Aprovado no 1º turno, o projeto volta na próxima sessão; no 2º, vira lei. Maioria: 20 votos (26 nos especiais). Esgotada a pauta, a sessão encerra.</p>"
+  +"<p><b>Blocos:</b> preestabelecidos pela semelhança das pautas — Bloco da Gestão (PGM + PLE, base do governo) e Bloco dos Direitos e do Ambiente (PTD + PVA, oposição). PDC e UDB ficaram sem bloco e votam projeto a projeto. Colegas de bloco tendem a aprovar projetos do bloco, e o bloco contrário tende a rejeitar: é probabilidade, não certeza.</p>"
   +"<p><b>Articulação 🤝:</b> 5 pontos por sessão para conversar com partidos, pedir apoio a um projeto, firmar parcerias e pedir coautoria. Relações melhores = mais votos.</p>"
   +"<p><b>Projetos:</b> apresente 1 projeto seu por semana e faça lobby antes de ele ir à pauta.</p>"
   +"<p><b>Imprensa:</b> ao fim de cada semana, responda à coletiva — afeta aprovação e parcerias.</p>"
