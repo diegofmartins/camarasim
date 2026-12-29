@@ -1478,22 +1478,30 @@ function advisorSummary(){
   return txt;
 }
 function acceptAdvice(i){
-  const a=lastAdvice[i]; if(!a)return;
+  const a=S.advisor&&S.advisor.items[i]; if(!a||a.done)return;
+  a.done=true; save();
   if(a.fn==="lobbyParty")lobbyParty(a.args[0]);
   else if(a.fn==="lobbySupport")lobbySupport(a.args[0],a.args[1]);
   else if(a.fn==="partnerNPC")partnerNPC(a.args[0]);
   else if(a.fn==="coauthor")coauthor(a.args[0]);
 }
 function advisorCard(){
-  lastAdvice=adviceList();
+  if(!S.advisor||S.advisor.session!==S.session){
+    S.advisor={session:S.session,items:adviceList().map(a=>Object.assign({},a,{done:false}))};
+    save();
+  }
+  lastAdvice=S.advisor.items;
   let h="<div class='card'><h2><i class='ic ic-search'></i> Assessor parlamentar</h2>"
     +"<p class='muted'>"+advisorSummary()+"</p>"
-    +"<p class='small muted'>Você tem <b>"+S.ap+" ponto(s) de articulação</b> nesta sessão. Aceitar uma sugestão executa a ação na hora.</p>";
+    +"<p class='small muted'>Você tem <b>"+S.ap+" ponto(s) de articulação</b> nesta sessão. São <b>3 indicações por dia</b>: aceitar executa a ação na hora e a indicação fica marcada como executada até virar o dia.</p>";
   if(!lastAdvice.length)h+="<p>Nada urgente: relações sob controle e nenhum projeto seu em risco. Guarde os pontos.</p>";
   lastAdvice.forEach((a,i)=>{
-    h+="<div style='border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0'>"
+    h+="<div style='border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0"+(a.done?";opacity:.55":"")+"'>"
       +"<p style='margin:0 0 8px'>"+a.text+"</p>"
-      +"<div class='btnrow' style='margin:0'><button class='btn small gold' "+(S.ap<a.cost?"disabled":"")+" onclick='acceptAdvice("+i+")'>Aceitar e executar ("+a.cost+" <i class='ic ic-people'></i>)</button></div></div>";
+      +"<div class='btnrow' style='margin:0'>"+(a.done
+        ?"<button class='btn small ghost' disabled><i class='ic ic-check'></i> Executada</button>"
+        :"<button class='btn small gold' "+(S.ap<a.cost?"disabled":"")+" onclick='acceptAdvice("+i+")'>Aceitar e executar ("+a.cost+" <i class='ic ic-people'></i>)</button>")
+      +"</div></div>";
   });
   return h+"</div>";
 }
