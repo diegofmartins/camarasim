@@ -164,6 +164,32 @@ const PROJECT_TEMPLATES={
  animais:[["Castração gratuita permanente de cães e gatos",-0.6,84,3],["Hospital veterinário público municipal",-0.8,82,7],["Proíbe fogos com estampido em eventos oficiais",-0.4,73,1],["Parcões cercados em todas as regionais",-0.2,70,3]],
  servidores:[["Reajuste salarial dos servidores municipais",-1.6,62,9],["Plano de carreira para agentes comunitários de saúde",-1.2,68,6],["Concurso público para repor vagas da saúde",-1.0,71,7],["Teto para cargos comissionados na administração",0.8,77,1]]
 };
+/* projetos polêmicos: sem muito nexo, mas inofensivos — geram barulho na imprensa e na base */
+const POLEMICOS=[
+ ["Proíbe helipontos em escolas municipais","educacao",0.8,52,1],
+ ["Institui o Dia Municipal do Guarda-Chuva Esquecido no Ônibus","cultura",-0.2,58,1],
+ ["Proíbe pombos de pousarem em estátuas oficiais","ambiente",1.2,47,1],
+ ["Obriga sinos de igreja a respeitar o horário comercial","cultura",-1.6,44,1],
+ ["Cria o cadastro municipal de gatos de repartição pública","animais",-0.8,63,1],
+ ["Proíbe coentro na merenda escolar sem consulta aos alunos","educacao",0.4,55,1],
+ ["Institui a Semana do Chimarrão com Bolacha no Parque","cultura",0.6,61,1],
+ ["Obriga elevadores públicos a tocar música clássica","urbanismo",-0.4,49,2],
+ ["Proíbe guarda-chuvas pretos em dias de sol no centro","urbanismo",1.0,41,1],
+ ["Cria o título de Cidadão Honorário para o cachorro caramelo mais antigo da cidade","animais",-0.6,72,1],
+ ["Proíbe reuniões de condomínio depois das 22h em prédios municipais","urbanismo",0.2,57,1],
+ ["Institui o feriado municipal do Dia do Pinhão","cultura",0.4,66,2]
+];
+/* projetos do prefeito: mobilizam a base (Bloco da Gestão) */
+const EXECUTIVO=[
+ ["Novo plano de mobilidade: corredores e integração tarifária","mobilidade",0.8,68,10],
+ ["Autoriza parceria público-privada para iluminação LED em toda a cidade","urbanismo",1.2,64,8],
+ ["Reforma administrativa: fusão de secretarias e corte de cargos","servidores",1.4,59,3],
+ ["Programa de obras nos bairros com cronograma público trimestral","urbanismo",0.6,74,9],
+ ["Ampliação do horário das unidades de saúde com gestão por resultados","saude",0.8,76,8],
+ ["Novo contrato de coleta de lixo com metas e multa por atraso","ambiente",0.6,62,7],
+ ["Plano de segurança nos terminais com câmeras e guarda reforçada","seguranca",1.6,71,7],
+ ["Digitalização de alvarás e licenças para pequenos negócios","transparencia",1.0,73,4]
+];
 const PRESS=[
  {q:"Vereador(a), o senhor(a) está mais para base, oposição ou para o próprio umbigo?",a:[
    ["Estou para a cidade: voto no mérito de cada projeto.",6,0,0],["Sou base com convicção: o governo precisa governar.",-2,8,-6],["Fiscalizo e cobro: oposição responsável, sem grito.",3,-6,8]]},
@@ -216,7 +242,7 @@ function authorTone(proj){
 function ensureAuthorDefense(proj){
   if(!proj||canDefend(proj)||proj.speechDone) return;
   proj.speechDone=true;
-  proj.authorSpeech=speechText(authorTone(proj),proj,proj.turn-1);
+  proj.authorSpeech=speechText(proj.executivo?"tecnico":authorTone(proj),proj,proj.turn-1);
   for(const p of PARTIES){
     const b=p.id===proj.authorParty?0.05:((p.afin[proj.theme]||0)>0?0.03:0.01);
     proj.speechBonus[p.id]=(proj.speechBonus[p.id]||0)+b;
@@ -252,11 +278,24 @@ function genNPCs(playerPartyId){
   return npcs;
 }
 function genProject(authorPartyId,authorName){
+  const roll=Math.random();
+  let base={id:uid(),turn:1,readySession:0,lobby:{},speechBonus:{},speechDone:false,coauthor:false,special:false,
+    polemico:false,executivo:false,willAsk:Math.random()<0.75,askDone:false,promise:null};
+  if(roll<0.16){ /* autoria do prefeito */
+    const t=pick(EXECUTIVO);
+    return Object.assign(base,{title:t[0],theme:t[1],lean:t[2],pop:clamp(t[3]+ri(-5,5),35,95),cost:t[4],
+      authorParty:"pgm",authorName:"Prefeito (Executivo)",executivo:true,willAsk:true});
+  }
+  if(roll<0.34){ /* polêmico inofensivo */
+    const t=pick(POLEMICOS);
+    return Object.assign(base,{title:t[0],theme:t[1],lean:t[2],pop:clamp(t[3]+ri(-8,8),30,90),cost:t[4],
+      authorParty:authorPartyId,authorName,polemico:true});
+  }
   const theme=pick(Object.keys(THEMES));
   const t=pick(PROJECT_TEMPLATES[theme]);
-  return {id:uid(),title:t[0],theme,lean:t[1],pop:clamp(t[2]+ri(-6,6),35,95),cost:t[3],
-    authorParty:authorPartyId,authorName,turn:1,readySession:0,lobby:{},speechBonus:{},speechDone:false,
-    coauthor:false,special:(theme==="transparencia"||theme==="servidores")&&Math.random()<0.35};
+  return Object.assign(base,{title:t[0],theme,lean:t[1],pop:clamp(t[2]+ri(-6,6),35,95),cost:t[3],
+    authorParty:authorPartyId,authorName,
+    special:(theme==="transparencia"||theme==="servidores")&&Math.random()<0.35});
 }
 function startGame(){
   const p=party(setup.partyId), b=p.bloco?BLOCS[p.bloco]:null;
@@ -264,7 +303,7 @@ function startGame(){
     session:1,approval:52,execSupport:50+(b?b.exec:0),ap:5,presentedThisWeek:false,
     relations:{},npcs:genNPCs(p.id),queue:[],pauta:[],pautaObjs:{},pautaIdx:0,phase:"pauta",
     lastResult:null,pressQ:null,pressIdx:0,speechLog:"",
-    stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0},
+    credits:{},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
     log:["Mandato iniciado. Boa sorte, vereador(a)!"],finished:false,term:1};
   for(const q of PARTIES){
     let r=q.id===p.id?35:0;
@@ -307,7 +346,9 @@ function voteProb(proj,partyId){
     prob+= p.bloco===authorBloc ? 0.13 : -0.11;   /* mesmo bloco aprova mais; bloco contrário rejeita mais */
   if(proj.coauthor&&blocOf(S.partyId)&&p.bloco&&partyId!==S.partyId)
     prob+= p.bloco===blocOf(S.partyId) ? 0.07 : -0.05;
+  if(proj.executivo) prob+= p.bloco==="gestao"?0.18:(p.bloco==="direitos"?-0.12:0.03);
   prob+=(proj.lobby[partyId]||0)+(proj.speechBonus[partyId]||0);
+  if(proj.polemico) prob=prob*0.82+0.09; /* voto imprevisível: nem o autor sabe */
   prob+=(proj.pop-55)/350;
   prob-=Math.max(0,proj.cost-6)*0.012;
   return clamp(prob,0.04,0.96);
@@ -338,6 +379,57 @@ function doSpeech(style){
   S.speechLog="🎤 <b>Seu discurso:</b> “"+esc(txt)+"”<br><span class='small'>Efeito: apoio estimado agora em <b>"+previewVotes(proj)+" votos</b> · aprovação "+(apr>=0?"+":"")+apr.toFixed(1)+"%.</span>";
   save(); render();
 }
+function askerOf(proj){
+  return proj.executivo?{nome:"Líder do governo",partyId:"pgm"}:{nome:proj.authorName,partyId:proj.authorParty};
+}
+function baseDistance(proj){return Math.abs(proj.lean-party(S.partyId).ideol);}
+function maybeAskVote(proj){
+  if(!proj||isMine(proj)||proj.coauthor||proj.askDone||proj.willAsk===false) return;
+  const a=askerOf(proj), dist=baseDistance(proj), far=dist>2.4;
+  let h="<div class='modal'><div class='box'><h2>🙏 Pedido de voto</h2>"
+    +"<p>"+chip(a.partyId)+" <b>"+esc(a.nome)+"</b> te aborda no corredor antes da votação:</p>"
+    +"<div class='toast'>“Vereador(a), conto com seu voto SIM em <b>"+esc(proj.title)+"</b> ("+proj.turn+"º turno). "
+    +(proj.executivo?"É projeto do prefeito — a base está mobilizada, e quem ajuda o governo é lembrado. ":"")
+    +"Se me ajudar hoje, meu voto no seu próximo projeto está garantido. Fechado?”</div>"
+    +"<p class='small muted'>Popularidade do tema: "+proj.pop+"% · custo R$ "+proj.cost+" mi/ano"
+    +(proj.polemico?" · 🌶️ projeto polêmico: a imprensa está de olho":"")
+    +(far?"<br>⚠️ <b>Fora da sua base ideológica:</b> apoiar pode custar aprovação com seus eleitores; recusar pode agradar sua base.":"")
+    +"<br>Prometer e cumprir gera <b>crédito de voto</b> com o "+party(a.partyId).sigla+", cobrado automaticamente no seu próximo projeto em pauta. Quebrar a palavra custa relação e reputação.</p>"
+    +"<button class='choice' onclick=\"answerAsk('sim')\"><b>✅ Sim, voto com você</b><br><span class='small muted'>Compromisso assumido: cumpra na votação e ganhe o crédito.</span></button>"
+    +"<button class='choice' onclick=\"answerAsk('talvez')\"><b>🤔 Talvez — vou pensar</b><br><span class='small muted'>Sem compromisso: não gera crédito, mas também não fecha a porta.</span></button>"
+    +"<button class='choice' onclick=\"answerAsk('nao')\"><b>❌ Não posso</b><br><span class='small muted'>Recusa clara: o autor fica decepcionado, sua base pode aprovar.</span></button>"
+    +"</div></div>";
+  $("modal").innerHTML=h;
+}
+function answerAsk(ans){
+  const proj=currentProj(); if(!proj) return;
+  const a=askerOf(proj), dist=baseDistance(proj), far=dist>2.4;
+  proj.askDone=true; proj.promise=ans;
+  let apr=0, msg="";
+  if(ans==="sim"){
+    apr=far?-1.2:(proj.polemico?-0.6:0.4);
+    msg="🤝 Você prometeu o voto a "+a.nome+". "+(far?"Sua base estranhou a parceria fora do campo ideológico: aprovação "+apr.toFixed(1)+"%.":"Aprovação "+(apr>=0?"+":"")+apr.toFixed(1)+"%.")+" Cumpra na votação para ganhar o crédito com o "+party(a.partyId).sigla+".";
+  }else if(ans==="nao"){
+    S.relations[a.partyId]=clamp((S.relations[a.partyId]||0)-3,-60,80);
+    apr=far?0.8:(proj.pop>=75?-0.6:-0.2);
+    msg="🚪 Você recusou o pedido de "+a.nome+" (relação com o "+party(a.partyId).sigla+" -3). "+(far?"Sua base aprovou a firmeza: aprovação +"+apr.toFixed(1)+"%.":"Aprovação "+apr.toFixed(1)+"%.");
+  }else{
+    S.relations[a.partyId]=clamp((S.relations[a.partyId]||0)+1,-60,80);
+    msg="🤔 Você ficou em cima do muro com "+a.nome+". Sem compromisso, sem crédito — mas a porta segue aberta.";
+  }
+  S.approval=clamp(S.approval+apr,5,92);
+  $("modal").innerHTML=""; toast(msg); save(); render();
+}
+function applyCredits(proj){
+  if(!canDefend(proj)||proj.creditsApplied) return;
+  proj.creditsApplied=true; S.credits=S.credits||{};
+  const used=[];
+  for(const pid of Object.keys(S.credits)){
+    const n=Math.min(S.credits[pid]||0,2);
+    if(n>0){proj.lobby[pid]=(proj.lobby[pid]||0)+0.09*n;S.credits[pid]-=n;used.push(party(pid).sigla+" ×"+n);}
+  }
+  if(used.length) proj.creditNote="💳 Créditos cobrados neste projeto: "+used.join(", ")+" — colegas devendo favor tendem a votar com você.";
+}
 function castVote(playerVote){
   const proj=currentProj(); if(!proj) return;
   const byParty={}; let sim=playerVote==="sim"?1:0, nao=playerVote==="nao"?1:0;
@@ -351,21 +443,44 @@ function castVote(playerVote){
   const need=neededVotes(proj), approved=sim>=need;
   let effect="";
   if(approved&&proj.turn===1){
-    proj.turn=2; proj.readySession=S.session+1; proj.speechDone=false; proj.speechBonus={};
+    proj.turn=2; proj.readySession=S.session+1; proj.speechDone=false; proj.speechBonus={}; proj.askDone=false; proj.creditsApplied=false; proj.creditNote=null;
     S.queue.unshift(proj); S.stats.approved1++;
     effect="Aprovado em 1º turno! Volta na próxima sessão para o 2º turno.";
   }else if(approved&&proj.turn===2){
     S.stats.laws++;
-    const gain=(proj.pop-60)/20+(proj.authorParty===S.partyId?1.2:0)+(proj.coauthor?0.7:0);
+    let gain=(proj.pop-60)/20+(proj.authorParty===S.partyId?1.2:0)+(proj.coauthor?0.7:0);
+    if(proj.polemico)gain+=rnd(-1.2,1.8);
     S.approval=clamp(S.approval+gain,5,92);
     S.relations[proj.authorParty]=clamp((S.relations[proj.authorParty]||0)+4,-60,80);
-    effect="✅ Virou LEI! Aprovação "+(gain>=0?"+":"")+gain.toFixed(1)+"%.";
+    effect="✅ Virou LEI! Aprovação "+(gain>=0?"+":"")+gain.toFixed(1)+"%."+(proj.polemico?" 🌶️ A imprensa repercutiu o projeto polêmico a semana toda.":"");
     S.log.unshift("Sessão "+S.session+": virou lei — "+proj.title);
   }else{
     S.stats.rejected++;
     if(proj.authorParty===S.partyId){S.approval=clamp(S.approval-1.5,5,92);effect="Rejeitado. Seu projeto sai da fila e a aprovação cai 1,5%.";}
     else effect="Rejeitado e arquivado. Sai da fila de projetos.";
     S.log.unshift("Sessão "+S.session+": rejeitado — "+proj.title);
+  }
+  if(proj.promise){
+    const a=askerOf(proj); S.credits=S.credits||{};
+    const npc=S.npcs.find(n=>n.nome===proj.authorName);
+    if(proj.promise==="sim"&&playerVote==="sim"){
+      S.credits[a.partyId]=(S.credits[a.partyId]||0)+1; S.stats.favors=(S.stats.favors||0)+1;
+      S.relations[a.partyId]=clamp((S.relations[a.partyId]||0)+6,-60,80);
+      if(npc)npc.afin=clamp(npc.afin+12,-40,60);
+      effect+=" 🤝 Palavra cumprida: +1 crédito de voto com o "+party(a.partyId).sigla+", para cobrar no seu próximo projeto.";
+    }else if(proj.promise==="sim"){
+      S.relations[a.partyId]=clamp((S.relations[a.partyId]||0)-12,-60,80);
+      if(npc)npc.afin=clamp(npc.afin-15,-40,60);
+      S.approval=clamp(S.approval-0.8,5,92);
+      effect+=" 💔 Você quebrou a palavra com "+a.nome+": relação com o "+party(a.partyId).sigla+" -12 e aprovação -0,8%.";
+    }else if(proj.promise==="talvez"&&playerVote==="sim"){
+      S.relations[a.partyId]=clamp((S.relations[a.partyId]||0)+4,-60,80);
+      effect+=" "+a.nome+" agradeceu o voto (sem crédito: não houve acordo fechado).";
+    }else if(proj.promise==="nao"&&playerVote==="sim"){
+      S.relations[a.partyId]=clamp((S.relations[a.partyId]||0)+4,-60,80);
+      effect+=" "+a.nome+" se surpreendeu com seu SIM depois da recusa: relação +4.";
+    }
+    proj.promise=null; proj.askDone=false; proj.willAsk=Math.random()<0.75;
   }
   if(playerVote==="nao"&&proj.pop>=75){S.approval=clamp(S.approval-1,5,92);effect+=" Você votou contra projeto popular: aprovação -1%.";}
   if(playerVote==="sim"&&proj.pop>=75&&approved){S.approval=clamp(S.approval+0.25,5,92);}
@@ -508,11 +623,11 @@ function statsHTML(){
 }
 function projCard(proj,opts){
   opts=opts||{};
-  if(opts.speech) ensureAuthorDefense(proj);
+  if(opts.speech){ensureAuthorDefense(proj);applyCredits(proj);}
   const th=THEMES[proj.theme], prev=previewVotes(proj), need=neededVotes(proj);
   let h="<div class='card proj'><div>"+chip(proj.authorParty)+" <span class='tag'>"+th.icon+" "+th.label+"</span>"
     +"<span class='tag'>"+proj.turn+"º turno</span>"+(proj.special?"<span class='tag'>⚖️ maioria qualificada: "+need+" votos</span>":"")
-    +(proj.coauthor?"<span class='tag'>✍️ sua coautoria</span>":"")+"</div>"
+    +(proj.coauthor?"<span class='tag'>✍️ sua coautoria</span>":"")+(proj.executivo?"<span class='tag'>🏛️ autoria do prefeito</span>":"")+(proj.polemico?"<span class='tag'>🌶️ polêmico</span>":"")+"</div>"
     +"<h2>"+esc(proj.title)+"</h2>"
     +"<p class='muted'>Autor(a): <b>"+esc(proj.authorName)+"</b> ("+party(proj.authorParty).sigla+")"+(proj.authorParty===S.partyId&&proj.authorName===S.playerName?" — é seu!":"")+"</p>"
     +"<div class='kv'><div><b>"+proj.pop+"%</b>popularidade do tema</div>"
@@ -528,9 +643,10 @@ function projCard(proj,opts){
       +"<button class='choice' onclick=\"doSpeech('ideologico')\"><b>🚩 Ideológico / princípios</b><br>“"+esc(speechText('ideologico',proj,v))+"”</button>";
   }
   if(opts.speech&&!canDefend(proj)){
-    if(proj.authorSpeech) h+="<h3>🎤 Defesa do autor</h3><div class='toast'>“"+esc(proj.authorSpeech)+"”<br><span class='small'>— "+esc(proj.authorName)+" ("+party(proj.authorParty).sigla+")</span></div>"
+    if(proj.authorSpeech) h+="<h3>🎤 "+(proj.executivo?"Defesa do Executivo":"Defesa do autor")+"</h3><div class='toast'>“"+esc(proj.authorSpeech)+"”<br><span class='small'>— "+(proj.executivo?"líder do governo, em nome do prefeito":esc(proj.authorName)+" ("+party(proj.authorParty).sigla+")")+"</span></div>"
       +"<p class='small muted'>Projeto de outro vereador: quem defende é o autor. Para influenciar projetos alheios, articule na aba Projetos (pedir apoio ou coautoria) antes de irem à pauta — ou vote conforme sua posição.</p>";
   }
+  if(proj.creditNote&&opts.speech) h+="<div class='toast'>"+proj.creditNote+"</div>";
   if(S.speechLog&&opts.speech) h+="<div class='toast'>"+S.speechLog+"</div>";
   if(opts.vote){
     h+="<div class='btnrow'><button class='btn' onclick=\"castVote('sim')\">✅ Votar SIM</button>"
@@ -575,7 +691,7 @@ function renderPlenario(){
   const proj=currentProj();
   h+="<div class='card'><h2>🔔 Sessão "+S.session+" — "+dayOf()+" (semana "+weekOf()+" de 12)</h2>"
     +"<p class='muted'>Pauta: "+S.pauta.length+" projeto(s) · item "+(S.pautaIdx+1)+" de "+S.pauta.length+". Esgotada a pauta, a sessão encerra. Sessões seg/ter/qua; imprensa ao fim de cada semana.</p></div>";
-  if(proj) h+=projCard(proj,{speech:true,vote:true});
+  if(proj){h+=projCard(proj,{speech:true,vote:true});maybeAskVote(proj);}
   else h+="<div class='card'><p>Pauta esgotada.</p><div class='btnrow'><button class='btn gold' onclick='nextItem()'>Encerrar a sessão 🔔</button></div></div>";
   const rest=pautaObjs().slice(S.pautaIdx+1);
   if(rest.length){
@@ -601,7 +717,7 @@ function renderProjetos(){
     h+="<div style='border-bottom:1px solid var(--line);padding:10px 0'>"+chip(p.authorParty)
       +" <b>"+esc(p.title)+"</b><br><span class='small muted'>"+THEMES[p.theme].icon+" "+THEMES[p.theme].label
       +" · "+p.turn+"º turno · autor(a) "+esc(p.authorName)+" · popularidade "+p.pop+"% · custo R$ "+p.cost+" mi · prévia ~"+previewVotes(p)+" votos"
-      +(p.readySession>S.session?" · entra na pauta a partir da sessão "+p.readySession:"")+(p.coauthor?" · ✍️ sua coautoria":"")+"</span>"
+      +(p.readySession>S.session?" · entra na pauta a partir da sessão "+p.readySession:"")+(p.coauthor?" · ✍️ sua coautoria":"")+(p.executivo?" · 🏛️ prefeito":"")+(p.polemico?" · 🌶️ polêmico":"")+"</span>"
       +"<div class='btnrow'><button class='btn small blue' onclick=\"lobbySupportPrompt('"+p.id+"')\">📣 Pedir apoio (2 🤝)</button>"
       +(p.authorName!==S.playerName&&!p.coauthor?"<button class='btn small ghost' onclick=\"coauthor('"+p.id+"')\">✍️ Pedir coautoria (1 🤝)</button>":"")
       +"</div></div>";
@@ -618,7 +734,13 @@ function lobbySupportPrompt(projId){
   $("modal").innerHTML="<div class='modal'>"+h+"</div>";
 }
 function renderArticulacao(){
-  let h="<div class='card'><h2>🤝 Articulação — partidos</h2><p class='muted'>Você tem <b>"+S.ap+" ponto(s)</b> nesta sessão. Conversar custa 1 🤝 e melhora a relação, que pesa em todas as votações.</p><table><colgroup><col style='width:33%'><col style='width:15%'><col style='width:24%'><col style='width:28%'></colgroup><tr><th>Partido</th><th>Cadeiras</th><th>Relação</th><th></th></tr>";
+  S.credits=S.credits||{};
+  const credList=Object.keys(S.credits).filter(k=>S.credits[k]>0);
+  let h="<div class='card'><h2>💳 Créditos de voto a cobrar</h2>"
+    +(credList.length?"<p>"+credList.map(k=>chip(k)+" <b>"+S.credits[k]+"</b>").join(" · ")+"</p><p class='small muted'>Gerados ao cumprir promessas de voto a colegas. São cobrados automaticamente no seu próximo projeto em pauta (até 2 por partido).</p>"
+      :"<p class='muted'>Nenhum crédito no momento. Quando um colega pedir seu voto antes da votação e você prometer e cumprir, o favor vira crédito aqui.</p>")
+    +"</div>";
+  h+="<div class='card'><h2>🤝 Articulação — partidos</h2><p class='muted'>Você tem <b>"+S.ap+" ponto(s)</b> nesta sessão. Conversar custa 1 🤝 e melhora a relação, que pesa em todas as votações.</p><table><colgroup><col style='width:33%'><col style='width:15%'><col style='width:24%'><col style='width:28%'></colgroup><tr><th>Partido</th><th>Cadeiras</th><th>Relação</th><th></th></tr>";
   for(const p of PARTIES){
     const r=Math.round(S.relations[p.id]);
     h+="<tr><td>"+chip(p.id)+"<br><span class='small muted'>"+p.nome+"<br>"+blocLabel(p.id)+"</span></td><td>"+p.cadeiras+"</td>"
@@ -686,7 +808,7 @@ function renderSetup(){
 }
 function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=party(id).bloco;renderSetup();}
 function tryStart(){setup.nome=$("suName").value;if(setup.partyId)startGame();}
-function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
+function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
 function showHelp(){
   $("modal").innerHTML="<div class='modal'><div class='box'><h2>❓ Como jogar</h2>"
   +"<p><b>Objetivo:</b> terminar as 12 semanas (36 sessões) bem avaliado e se reeleger.</p>"
@@ -694,6 +816,7 @@ function showHelp(){
   +"<p><b>Blocos:</b> preestabelecidos pela semelhança das pautas — Bloco da Gestão (PGM + PLE, base do governo) e Bloco dos Direitos e do Ambiente (PTD + PVA, oposição). PDC e UDB ficaram sem bloco e votam projeto a projeto. Colegas de bloco tendem a aprovar projetos do bloco, e o bloco contrário tende a rejeitar: é probabilidade, não certeza.</p>"
   +"<p><b>Articulação 🤝:</b> 5 pontos por sessão para conversar com partidos, pedir apoio a um projeto, firmar parcerias e pedir coautoria. Relações melhores = mais votos.</p>"
   +"<p><b>Projetos:</b> apresente 1 projeto seu por semana e faça lobby antes de ele ir à pauta.</p>"
+  +"<p><b>Pedidos de voto:</b> antes de algumas votações, o autor (ou o líder do governo, nos projetos do prefeito) pede seu voto. Prometer e cumprir gera crédito cobrado no seu próximo projeto; quebrar a palavra custa relação. Apoiar projeto fora da sua base ideológica mexe com sua aprovação. A pauta também traz projetos polêmicos e inofensivos — barulho garantido, voto imprevisível.</p>"
   +"<p><b>Imprensa:</b> ao fim de cada semana, responda à coletiva — afeta aprovação e parcerias.</p>"
   +"<p><b>Reeleição:</b> aprovação, leis, presença e articulação contam. O jogo salva sozinho neste aparelho.</p>"
   +"<div class='btnrow'><button class='btn gold' onclick='closeModal()'>Entendi</button></div></div></div>";
