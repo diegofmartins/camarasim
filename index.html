@@ -853,7 +853,7 @@ function showVoteAnim(){
     if(c[v]!==undefined){c[v]++;const n=$("va"+(v==="sim"?"Sim":v==="nao"?"Nao":"Abst"));if(n)n.textContent=c[v];}
     i++;
     const st=$("vaStatus");
-    if(st&&c.sim>=r.need&&!st.dataset.hit){st.dataset.hit="1";st.textContent="<i class='ic ic-star'></i> Atingiu os "+r.need+" votos necessários!";}
+    if(st&&c.sim>=r.need&&!st.dataset.hit){st.dataset.hit="1";st.innerHTML="<i class='ic ic-star'></i> Atingiu os "+r.need+" votos necessários!";}
     voteAnimTimer=setTimeout(step,55);
   };
   voteAnimTimer=setTimeout(step,350);
@@ -862,7 +862,7 @@ function finishVoteAnim(r){
   if(voteAnimDone)return; voteAnimDone=true;
   if(voteAnimTimer)clearTimeout(voteAnimTimer);
   const st=$("vaStatus");
-  if(st)st.textContent=r.approved?"<i class='ic ic-check'></i> Aprovado!":"<i class='ic ic-xcircle'></i> Rejeitado.";
+  if(st)st.innerHTML=r.approved?"<i class='ic ic-check'></i> Aprovado!":"<i class='ic ic-xcircle'></i> Rejeitado.";
   setTimeout(()=>{const el=$("voteAnim");if(el)el.style.display="none";render();},750);
 }
 function skipVoteAnim(){
@@ -937,6 +937,10 @@ function advanceSession(prevTitle,prevSummary){
      "<i class='ic ic-people'></i> <b>Pontos de articulação restabelecidos: 5/5</b>"],0,true);
   S.loaJustArrived=false;
 }
+function continueAfterPress(){
+  closeModal();
+  advanceSession("<i class='ic ic-newspaper'></i> Coletiva encerrada.","");
+}
 function answerPress(i){
   const q=S.pressQ, a=q.a[i];
   const aprovAntes=S.approval, execAntes=S.execSupport;
@@ -970,7 +974,7 @@ function answerPress(i){
     +"<tr><td>Apoio do Executivo</td><td>"+sinalInt(dExec)+"</td><td>"+Math.round(S.execSupport)+"%</td></tr>"
     +"</table>"
     +"<p class='small muted'>Pontos internos mexem com os votos dos blocos nas próximas pautas; aprovação mexe com a chance de reeleição.</p>"
-    +"<div class='btnrow'><button class='btn gold' onclick='closeModal();advanceSession(\"<i class=\'ic ic-newspaper\'></i> Coletiva encerrada.\",\"\")'>Continuar para a próxima semana</button></div>"
+    +"<div class='btnrow'><button class='btn gold' onclick='continueAfterPress()'>Continuar para a próxima semana</button></div>"
     +"</div></div>";
   $("modal").innerHTML=h;
 }
@@ -1177,7 +1181,7 @@ function hemicycle(){
       svg+="<circle cx='"+x.toFixed(1)+"' cy='"+y.toFixed(1)+"' r='8' fill='"+seats[idx++]+"' stroke='#ffffff' stroke-width='1.5'/>";
     }
   });
-  return "<div class='hemi'><svg width='320' height='128' viewBox='0 0 320 128' role='img' aria-label='Plenário com 38 cadeiras'>"+svg+"</svg><div class='small muted'>Plenário: 38 cadeiras · você é o ponto dourado</div></div>";
+  return "<div class='hemi'><svg width='320' height='128' viewBox='0 0 320 128' role='img' aria-label='Plenário com 38 cadeiras'>"+svg+"</svg><div class='small muted'>Plenário: 38 cadeiras · você é o ponto preto</div></div>";
 }
 function statsHTML(){
   const rp=reelectionProb();
@@ -1252,6 +1256,12 @@ function renderPlenario(){
     h+="<p class='small muted'>Sua resposta mexe com a aprovação e com as parcerias na Câmara.</p></div>";
     return h;
   }
+  if(S.phase==="press"&&!S.pressQ){
+    h+="<div class='card' style='text-align:center'><h2><i class='ic ic-newspaper'></i> Coletiva encerrada</h2>"
+      +"<p class='muted'>A coletiva da semana "+weekOf()+" já foi respondida. Hora de começar a próxima semana.</p>"
+      +"<div class='btnrow'><button class='btn gold' onclick='continueAfterPress()'>Continuar para a próxima semana</button></div></div>";
+    return h;
+  }
   if(S.phase==="election"){
     const rp=reelectionProb(), votes=Math.round(4000+rp*260+rnd(-800,800));
     const won=rp>=45;
@@ -1266,7 +1276,7 @@ function renderPlenario(){
   }
   const proj=currentProj();
   h+="<div class='card'><h2><i class='ic ic-bell'></i> Sessão "+S.session+" — "+dayOf()+" (semana "+weekOf()+" de 12)</h2>"
-    +"<p class='muted'><i class='ic ic-clipboard'></i> Item <b>"+(S.pautaIdx+1)+" de "+S.pauta.length+"</b> da pauta de hoje · <i class='ic ic-people'></i> articulação: <b>"+S.ap+"/5</b> (restabelece a cada sessão). Esgotada a pauta, a sessão encerra e começa o próximo dia. Sessões seg/ter/qua; imprensa ao fim de cada semana.</p></div>";
+    +"<p class='muted'><i class='ic ic-clipboard'></i> Item <b>"+Math.min(S.pautaIdx+1,S.pauta.length)+" de "+S.pauta.length+"</b> da pauta de hoje · <i class='ic ic-people'></i> articulação: <b>"+S.ap+"/5</b> (restabelece a cada sessão). Esgotada a pauta, a sessão encerra e começa o próximo dia. Sessões seg/ter/qua; imprensa ao fim de cada semana.</p></div>";
   if(proj){h+=projCard(proj,{speech:true,vote:true});maybeAskVote(proj);}
   else h+="<div class='card'><p>Pauta esgotada.</p><div class='btnrow'><button class='btn gold' onclick='nextItem()'>Encerrar a sessão e ir ao próximo dia <i class='ic ic-bell'></i></button></div></div>";
   const rest=pautaObjs().slice(S.pautaIdx+1);
