@@ -11,7 +11,8 @@
   --red:#a63a2e; --ok:#1c6b3c; --shadow:0 2px 10px rgba(60,50,20,.10); --radius:14px;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;overflow-x:hidden;font-family:Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink)}
 button,input,select,textarea{font-family:inherit}
 .topbar{background:linear-gradient(180deg,#173f27,#14532d);color:#f7efD2;padding:14px 16px 10px;border-bottom:4px solid var(--gold2)}
 .topbar h1{margin:0;font-size:1.55rem;letter-spacing:.02em}
@@ -63,9 +64,11 @@ label{font-weight:bold;display:block;margin:12px 0 5px}
 .choice b{color:var(--green)}
 .placar{font-size:2rem;font-weight:bold;text-align:center;margin:8px 0}
 .placar .sim{color:var(--ok)} .placar .nao{color:var(--red)}
-table{width:100%;border-collapse:collapse;font-size:.92rem}
+table{width:100%;border-collapse:collapse;font-size:.92rem;table-layout:fixed}
+td,th{overflow-wrap:break-word}
+table .btn{max-width:100%}
 td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
-.relbar{height:8px;background:#e7dfca;border-radius:99px;min-width:70px}
+.relbar{height:8px;background:#e7dfca;border-radius:99px;width:100%;min-width:0;overflow:hidden}
 .relbar i{display:block;height:100%;border-radius:99px;background:var(--green2)}
 .toast{background:#173f27;color:#f7efd2;border-radius:12px;padding:12px 14px;margin:12px 0;line-height:1.45}
 .toast.warn{background:#7a4a12}
@@ -74,7 +77,18 @@ footer{max-width:920px;margin:0 auto;padding:0 14px 100px;color:var(--muted);fon
 .modal{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:flex-start;justify-content:center;z-index:50;padding:18px 10px;overflow:auto}
 .modal .box{background:var(--card);border-radius:16px;max-width:640px;width:100%;padding:20px;line-height:1.55}
 .helpbtn{float:right;background:none;border:2px solid var(--gold2);color:#f7efd2;border-radius:99px;width:38px;height:38px;font-size:1.1rem;cursor:pointer}
-@media(max-width:560px){.topbar h1{font-size:1.3rem}.btnrow .btn{min-width:120px}.placar{font-size:1.7rem}}
+@media(max-width:560px){
+.topbar h1{font-size:1.3rem}.placar{font-size:1.7rem}
+.wrap{padding:10px 8px 90px}.card{padding:13px 11px}
+.btnrow .btn{min-width:0;flex:1 1 42%;padding:12px 8px}
+.btn.small{padding:8px 7px;font-size:.8rem;line-height:1.25}
+table{font-size:.84rem}td,th{padding:7px 4px}
+.chip{padding:2px 7px;font-size:.72rem}
+.partygrid,.blocgrid{grid-template-columns:1fr}
+.stats{grid-template-columns:repeat(3,1fr)}
+.kv{grid-template-columns:repeat(2,1fr)}
+.card h2{font-size:1.08rem}
+}
 </style>
 </head>
 <body>
@@ -555,12 +569,12 @@ function lobbySupportPrompt(projId){
   $("modal").innerHTML="<div class='modal'>"+h+"</div>";
 }
 function renderArticulacao(){
-  let h="<div class='card'><h2>🤝 Articulação — partidos</h2><p class='muted'>Você tem <b>"+S.ap+" ponto(s)</b> nesta sessão. Conversar custa 1 🤝 e melhora a relação, que pesa em todas as votações.</p><table><tr><th>Partido</th><th>Cadeiras</th><th>Relação</th><th></th></tr>";
+  let h="<div class='card'><h2>🤝 Articulação — partidos</h2><p class='muted'>Você tem <b>"+S.ap+" ponto(s)</b> nesta sessão. Conversar custa 1 🤝 e melhora a relação, que pesa em todas as votações.</p><table><colgroup><col style='width:33%'><col style='width:15%'><col style='width:24%'><col style='width:28%'></colgroup><tr><th>Partido</th><th>Cadeiras</th><th>Relação</th><th></th></tr>";
   for(const p of PARTIES){
     const r=Math.round(S.relations[p.id]);
     h+="<tr><td>"+chip(p.id)+"<br><span class='small muted'>"+p.nome+"</span></td><td>"+p.cadeiras+"</td>"
       +"<td><b>"+(r>0?"+":"")+r+"</b><div class='relbar'><i style='width:"+clamp(50+r,2,100)+"%'></i></div></td>"
-      +"<td>"+(p.id===S.partyId?"<span class='small muted'>seu partido</span>":"<button class='btn small' onclick=\"lobbyParty('"+p.id+"')\">Conversar (1 🤝)</button>")+"</td></tr>";
+      +"<td>"+(p.id===S.partyId?"<span class='small muted'>seu partido</span>":"<button class='btn small' onclick=\"lobbyParty('"+p.id+"')\">Conversar<br><small>(1 🤝)</small></button>")+"</td></tr>";
   }
   h+="</table><p class='small muted'>Apoio do Executivo: <b>"+Math.round(S.execSupport)+"%</b> (seu bloco: "+BLOCS[S.blocId].nome+").</p></div>";
   h+="<div class='card'><h2>👥 Vereadores — parcerias</h2><p class='muted'>Firmar parceria custa 1 🤝 e aumenta a afinidade do colega, que passa a tender a votar com você.</p>";
