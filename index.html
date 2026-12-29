@@ -511,7 +511,7 @@ function startGame(){
     session:1,approval:52,execSupport:50+(b?b.exec:0),ap:5,presentedThisWeek:false,
     relations:{},npcs:genNPCs(p.id),queue:[],pauta:[],pautaObjs:{},pautaIdx:0,phase:"pauta",
     lastResult:null,pressQ:null,pressIdx:0,speechLog:"",
-    credits:{},usedTitles:[],absent:[],sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
+    credits:{},usedTitles:[],absent:[],loaSent:false,sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
     log:["Mandato iniciado. Boa sorte, vereador(a)!"],finished:false,term:1};
   for(const q of PARTIES){
     let r=q.id===p.id?35:0;
@@ -529,9 +529,18 @@ function startGame(){
 }
 function weekOf(){return Math.ceil(S.session/3);}
 function dayOf(){return ["segunda-feira","terça-feira","quarta-feira"][(S.session-1)%3];}
+function genLOA(){
+  const title="Lei Orçamentária Anual (LOA) — orçamento do município para o próximo ano";
+  registerTitle(title);
+  return {id:"loa"+Date.now(),title,theme:"transparencia",lean:0.6,pop:78,cost:25,
+    authorParty:"pgm",authorName:"Prefeito (Executivo)",executivo:true,loa:true,
+    turn:1,readySession:S.session,lobby:{},speechBonus:{},speechDone:false,coauthor:false,
+    special:false,willAsk:true,askDone:false,creditsApplied:false};
+}
 function buildPauta(){
+  if(S.session>=25&&!S.loaSent){S.loaSent=true;S.loaJustArrived=true;S.queue.unshift(genLOA());}
   const ready=S.queue.filter(p=>p.readySession<=S.session)
-    .sort((a,b)=>(b.turn-a.turn)||0);
+    .sort((a,b)=>((b.loa?1:0)-(a.loa?1:0))||(b.turn-a.turn)||0);
   const chosen=ready.slice(0,2);
   S.pauta=chosen.map(p=>p.id); S.pautaObjs={};
   for(const pr of chosen) S.pautaObjs[pr.id]=pr;
@@ -563,6 +572,7 @@ function voteProb(proj,partyId){
     prob+= p.bloco===authorBloc ? 0.13 : -0.11;   /* mesmo bloco aprova mais; bloco contrário rejeita mais */
   if(proj.coauthor&&blocOf(S.partyId)&&p.bloco&&partyId!==S.partyId)
     prob+= p.bloco===blocOf(S.partyId) ? 0.07 : -0.05;
+  if(proj.loa) prob+=0.14; /* orçamento anual: responsabilidade fiscal pesa para todos */
   if(proj.executivo) prob+= p.bloco==="gestao"?0.18:(p.bloco==="direitos"?-0.12:0.03);
   prob+=(proj.lobby[partyId]||0)+(proj.speechBonus[partyId]||0);
   if(proj.polemico) prob=prob*0.82+0.09; /* voto imprevisível: nem o autor sabe */
@@ -699,18 +709,22 @@ function castVote(playerVote){
   if(approved&&proj.turn===1){
     proj.turn=2; proj.readySession=S.session+1; proj.speechDone=false; proj.speechBonus={}; proj.askDone=false; proj.creditsApplied=false; proj.creditNote=null;
     S.queue.unshift(proj); S.stats.approved1++;
-    effect="Aprovado em 1º turno! Volta na próxima sessão para o 2º turno.";
+    effect=proj.loa?"📊 LOA aprovada em 1º turno! Volta na próxima sessão para o 2º turno — a articulação do orçamento continua.":"Aprovado em 1º turno! Volta na próxima sessão para o 2º turno.";
   }else if(approved&&proj.turn===2){
     S.stats.laws++;
     let gain=(proj.pop-60)/20+(proj.authorParty===S.partyId?1.2:0)+(proj.coauthor?0.7:0);
     if(proj.polemico)gain+=rnd(-1.2,1.8);
+    if(proj.loa)gain+=0.8;
     S.approval=clamp(S.approval+gain,5,92);
     S.relations[proj.authorParty]=clamp((S.relations[proj.authorParty]||0)+4,-60,80);
-    effect="✅ Virou LEI! Aprovação "+(gain>=0?"+":"")+gain.toFixed(1)+"%."+(proj.polemico?" 🌶️ A imprensa repercutiu o projeto polêmico a semana toda.":"");
+    effect=proj.loa?"📊✅ Orçamento aprovado! A cidade tem lei orçamentária para o próximo ano e a relação com o Executivo se fortalece. Aprovação "+(gain>=0?"+":"")+gain.toFixed(1)+"%."
+      :"✅ Virou LEI! Aprovação "+(gain>=0?"+":"")+gain.toFixed(1)+"%."+(proj.polemico?" 🌶️ A imprensa repercutiu o projeto polêmico a semana toda.":"");
     S.log.unshift("Sessão "+S.session+": virou lei — "+proj.title);
   }else{
     S.stats.rejected++;
-    if(proj.authorParty===S.partyId){S.approval=clamp(S.approval-1.5,5,92);effect="Rejeitado. Seu projeto sai da fila e a aprovação cai 1,5%.";}
+    if(proj.loa){S.approval=clamp(S.approval-1.2,5,92);S.relations.pgm=clamp((S.relations.pgm||0)-8,-60,80);
+      effect="📊❌ A LOA foi rejeitada! Crise com o Executivo: a cidade fica sem orçamento aprovado, a relação com a base do governo cai 8 e sua aprovação cai 1,2%.";}
+    else if(proj.authorParty===S.partyId){S.approval=clamp(S.approval-1.5,5,92);effect="Rejeitado. Seu projeto sai da fila e a aprovação cai 1,5%.";}
     else effect="Rejeitado e arquivado. Sai da fila de projetos.";
     S.log.unshift("Sessão "+S.session+": rejeitado — "+proj.title);
   }
@@ -843,14 +857,15 @@ function advanceSession(prevTitle,prevSummary){
     S.queue.push(genProject(ap.id,aut.nome));
   }
   buildPauta();
-  toast("🔔 Sessão "+S.session+" de 36 — "+dayOf()+", semana "+weekOf()+" de 12. Pauta com "+S.pauta.length+" projeto(s). Articulação restabelecida: 🤝 5/5.");
+  toast((S.loaJustArrived?"📊 O prefeito enviou a Lei Orçamentária Anual (LOA)! Ela entra na pauta de hoje. ":"")+"🔔 Sessão "+S.session+" de 36 — "+dayOf()+", semana "+weekOf()+" de 12. Pauta com "+S.pauta.length+" projeto(s). Articulação restabelecida: 🤝 5/5.");
   save(); render();
   setTimeout(()=>{S.apPulse=false;},2600);
   showTransition("🌅","Novo dia na Câmara",
     [(prevTitle||"")+(prevSummary?"<br>"+prevSummary:""),
      "<span class='big'>Sessão "+S.session+" de 36 — "+dayOf()+"</span>",
-     "Semana "+weekOf()+" de 12 · pauta com "+S.pauta.length+" projeto(s)",
+     "Semana "+weekOf()+" de 12 · pauta com "+S.pauta.length+" projeto(s)"+(S.loaJustArrived?"<br><span class='big'>📊 O prefeito enviou a LOA — orçamento do próximo ano na pauta!</span>":""),
      "🤝 <b>Pontos de articulação restabelecidos: 5/5</b>"],3200);
+  S.loaJustArrived=false;
 }
 function answerPress(i){
   const a=S.pressQ.a[i];
@@ -986,11 +1001,12 @@ function projCard(proj,opts){
   const th=THEMES[proj.theme], prev=previewVotes(proj), need=neededVotes(proj);
   let h="<div class='card proj'><div>"+chip(proj.authorParty)+" <span class='tag'>"+th.icon+" "+th.label+"</span>"
     +"<span class='tag'>"+proj.turn+"º turno</span>"+(proj.special?"<span class='tag'>⚖️ maioria qualificada: "+need+" votos</span>":"")
-    +(proj.coauthor?"<span class='tag'>✍️ sua coautoria</span>":"")+(proj.executivo?"<span class='tag'>🏛️ autoria do prefeito</span>":"")+(proj.polemico?"<span class='tag'>🌶️ polêmico</span>":"")+"</div>"
+    +(proj.coauthor?"<span class='tag'>✍️ sua coautoria</span>":"")+(proj.loa?"<span class='tag'>📊 LOA — orçamento anual</span>":"")+(proj.executivo?"<span class='tag'>🏛️ autoria do prefeito</span>":"")+(proj.polemico?"<span class='tag'>🌶️ polêmico</span>":"")+"</div>"
     +"<h2>"+esc(proj.title)+"</h2>"
+    +(proj.loa?"<p class='small'>📊 <b>Envio anual obrigatório do prefeito</b>, no terço final do mandato: é a lei que define receitas e despesas do município para o próximo ano. A base do governo se mobiliza para aprovar; rejeitar o orçamento gera crise com o Executivo.</p>":"")
     +"<p class='muted'>Autor(a): <b>"+esc(proj.authorName)+"</b> ("+party(proj.authorParty).sigla+")"+(proj.authorParty===S.partyId&&proj.authorName===S.playerName?" — é seu!":"")+"</p>"
     +"<div class='kv'><div><b>"+proj.pop+"%</b>popularidade do tema</div>"
-    +"<div><b>R$ "+proj.cost+" mi/ano</b>custo estimado</div>"
+    +(proj.loa?"<div><b>Orçamento</b>receitas e despesas do ano</div>":"<div><b>R$ "+proj.cost+" mi/ano</b>custo estimado</div>")
     +"<div><b>~"+prev+" SIM</b>apoio estimado (prévia, sem garantia)</div>"
     +"<div><b>"+need+" votos</b>para aprovar, de "+presentCount()+" presentes</div></div>"
     +"<p class='small muted'>🧑‍🤝‍🧑 Presentes hoje: <b>"+presentCount()+"/38</b>"
@@ -1172,12 +1188,12 @@ function renderSetup(){
 }
 function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=party(id).bloco;renderSetup();}
 function tryStart(){setup.nome=$("suName").value;if(setup.partyId)startGame();}
-function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
+function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];S.loaSent=!!S.loaSent;tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
 const TUTORIAL=[
  {icon:"🗳️",title:"Bem-vindo ao mandato!",body:"Você é vereador(a) em início de mandato numa Câmara fictícia de <b>38 cadeiras e 6 partidos</b>. São <b>12 semanas, 3 sessões por semana</b> (segunda, terça e quarta) — 36 sessões até a eleição.<br><br>Seu objetivo: aprovar leis, cuidar da <b>aprovação do eleitorado</b> e terminar bem avaliado para se <b>reeleger</b>. A chance de reeleição fica sempre visível no painel."},
  {icon:"🏛️",title:"A sessão e a pauta",body:"Cada sessão tem uma <b>pauta com até 2 projetos</b>. Esgotou a pauta, a sessão encerra e começa o próximo dia — uma tela de transição mostra a troca e restabelece sua articulação.<br><br>Projeto aprovado no <b>1º turno</b> volta na sessão seguinte; aprovado no <b>2º turno</b>, vira lei. Rejeitado, sai da fila."},
  {icon:"🧑‍🤝‍🧑",title:"Faltas, abstenções e maioria",body:"Aprova a <b>maioria dos presentes</b>: vereadores faltam esporadicamente, e as faltas <b>abaixam o número de votos necessários</b> (casa cheia = 20). Projetos especiais pedem 2/3 dos presentes.<br><br>Indecisos <b>se abstêm</b> — abstenção conta como presente, mas não ajuda a aprovar. Antes de votar, o card mostra presentes, ausentes, prévia de votos e abstenções estimadas."},
- {icon:"🎤",title:"Discursos: cada um defende o seu",body:"Nos <b>seus projetos</b> (ou coautorias), você escolhe o discurso de defesa entre 4 tons — técnico, popular, conciliação e ideológico — com texto feito para aquele projeto. O tom certo move votos e aprovação.<br><br>Nos projetos dos colegas, <b>quem defende é o autor</b>. A pauta também traz projetos <b>🌶️ polêmicos</b> e inofensivos, de voto imprevisível, e projetos <b>🏛️ do prefeito</b>, que mobilizam a base do governo."},
+ {icon:"🎤",title:"Discursos: cada um defende o seu",body:"Nos <b>seus projetos</b> (ou coautorias), você escolhe o discurso de defesa entre 4 tons — técnico, popular, conciliação e ideológico — com texto feito para aquele projeto. O tom certo move votos e aprovação.<br><br>Nos projetos dos colegas, <b>quem defende é o autor</b>. A pauta também traz projetos <b>🌶️ polêmicos</b> e inofensivos, de voto imprevisível, e projetos <b>🏛️ do prefeito</b>, que mobilizam a base do governo — incluindo, uma vez por ano no terço final do mandato, a <b>📊 Lei Orçamentária Anual (LOA)</b>."},
  {icon:"🧩",title:"Blocos partidários",body:"Os blocos são <b>preestabelecidos</b> pela semelhança das pautas: <b>Bloco da Gestão</b> (PGM + PLE, base do governo) e <b>Bloco dos Direitos e do Ambiente</b> (PTD + PVA, oposição). PDC e UDB ficaram <b>sem bloco</b> e votam projeto a projeto.<br><br>Colegas de bloco tendem a aprovar projetos do bloco; o bloco contrário tende a rejeitar. É <b>tendência probabilística</b>, não certeza — lobby e discurso viram votos."},
  {icon:"🤝",title:"Articulação: seus 5 pontos",body:"Você tem <b>5 pontos de articulação 🤝 por sessão</b>, restabelecidos a cada dia. Gaste na aba <b>Articulação</b> e na fila de projetos: conversar com partidos, pedir apoio a um projeto, firmar parcerias com vereadores e pedir <b>coautoria</b>.<br><br>Relação melhor com um partido = mais votos dele nas suas pautas."},
  {icon:"🙏",title:"Pedidos de voto e créditos",body:"Antes de algumas votações, o autor te aborda no corredor pedindo seu voto. Você responde <b>sim, talvez ou não</b>.<br><br><b>Prometer e cumprir</b> gera um <b>crédito de voto</b> com o partido dele, cobrado automaticamente no seu próximo projeto. <b>Quebrar a palavra</b> custa relação e reputação. E apoiar projeto <b>fora da sua base ideológica</b> mexe com sua aprovação — sua base está de olho."},
@@ -1220,7 +1236,7 @@ function showHelp(){
   +"<p><b>Blocos:</b> preestabelecidos pela semelhança das pautas — Bloco da Gestão (PGM + PLE, base do governo) e Bloco dos Direitos e do Ambiente (PTD + PVA, oposição). PDC e UDB ficaram sem bloco e votam projeto a projeto. Colegas de bloco tendem a aprovar projetos do bloco, e o bloco contrário tende a rejeitar: é probabilidade, não certeza.</p>"
   +"<p><b>Articulação 🤝:</b> 5 pontos por sessão para conversar com partidos, pedir apoio a um projeto, firmar parcerias e pedir coautoria. Relações melhores = mais votos.</p>"
   +"<p><b>Projetos:</b> apresente 1 projeto seu por semana e faça lobby antes de ele ir à pauta.</p>"
-  +"<p><b>Pedidos de voto:</b> antes de algumas votações, o autor (ou o líder do governo, nos projetos do prefeito) pede seu voto. Prometer e cumprir gera crédito cobrado no seu próximo projeto; quebrar a palavra custa relação. Apoiar projeto fora da sua base ideológica mexe com sua aprovação. A pauta também traz projetos polêmicos e inofensivos — barulho garantido, voto imprevisível.</p>"
+  +"<p><b>Pedidos de voto:</b> antes de algumas votações, o autor (ou o líder do governo, nos projetos do prefeito) pede seu voto. Prometer e cumprir gera crédito cobrado no seu próximo projeto; quebrar a palavra custa relação. Apoiar projeto fora da sua base ideológica mexe com sua aprovação. A pauta também traz projetos polêmicos e inofensivos — barulho garantido, voto imprevisível. E uma vez por ano, no terço final do mandato (semana 9), o prefeito envia a Lei Orçamentária Anual (LOA): a base se mobiliza e rejeitar o orçamento gera crise com o Executivo.</p>"
   +"<p><b>Imprensa:</b> ao fim de cada semana, responda à coletiva — afeta aprovação e parcerias.</p>"
   +"<p><b>Reeleição:</b> aprovação, leis, presença e articulação contam. O jogo salva sozinho neste aparelho.</p>"
   +"<div class='btnrow'><button class='btn ghost' onclick='showTutorial(0)'>🎓 Ver o tutorial</button><button class='btn gold' onclick='closeModal()'>Entendi</button></div></div></div>";
