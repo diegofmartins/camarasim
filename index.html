@@ -6,7 +6,7 @@
 <title>CâmaraSim — Simulador de Câmara Municipal</title>
 <style>
 :root{
-  --bg:#f4f1e8; --card:#fffdf7; --ink:#22303a; --muted:#68757d; --line:#ddd3bd;
+  --bg:#f2f2f2; --card:#ffffff; --ink:#22303a; --muted:#68757d; --line:#ddd3bd;
   --green:#262626; --green2:#404040; --gold:#525252; --gold2:#a3a3a3; --blue:#1d4e6b;
   --red:#a63a2e; --ok:#4a7a63; --shadow:0 2px 10px rgba(60,50,20,.10); --radius:14px;
 }
@@ -23,7 +23,7 @@ button,input,select,textarea{font-family:inherit}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:9px 10px;box-shadow:var(--shadow);text-align:center}
 .stat b{display:block;font-size:1.25rem;color:var(--green)}
 .stat span{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.bar{height:9px;background:#ddd8cb;border-radius:99px;overflow:hidden;margin-top:5px}
+.bar{height:9px;background:#dcdcdc;border-radius:99px;overflow:hidden;margin-top:5px}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#404040,#a3a3a3);border-radius:99px;transition:width .4s}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0;box-shadow:var(--shadow)}
 .card h2{margin:0 0 8px;font-size:1.2rem;color:var(--green)}
@@ -31,7 +31,7 @@ button,input,select,textarea{font-family:inherit}
 .muted{color:var(--muted);font-size:.9rem}
 .small{font-size:.85rem}
 .chip{display:inline-block;padding:2px 9px;border-radius:99px;color:#fff;font-size:.78rem;font-weight:bold;vertical-align:middle}
-.tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#e7e3d8;border:1px solid var(--line);font-size:.78rem;margin:2px 2px 2px 0}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;background:#e3e3e3;border:1px solid var(--line);font-size:.78rem;margin:2px 2px 2px 0}
 .btn{display:inline-block;border:0;border-radius:12px;padding:13px 18px;font-size:1rem;font-weight:bold;cursor:pointer;background:var(--green);color:#fff;box-shadow:var(--shadow);min-height:48px}
 .btn:active{transform:translateY(1px)}
 .btn.gold{background:var(--gold);color:#fff}
@@ -50,14 +50,14 @@ button,input,select,textarea{font-family:inherit}
 .blocgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 input[type=text],select,textarea{width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;font-size:1rem;background:#fff;color:var(--ink)}
 label{font-weight:bold;display:block;margin:12px 0 5px}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:#fffdf7;border-top:2px solid var(--gold2);display:flex;z-index:20}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#ffffff;border-top:2px solid var(--gold2);display:flex;z-index:20}
 .tabs button{flex:1;border:0;background:none;padding:10px 2px 12px;font-size:.82rem;font-weight:bold;color:var(--muted);cursor:pointer}
 .tabs button.on{color:var(--green);box-shadow:inset 0 3px 0 var(--gold)}
-.tabs .ic{display:block;font-size:1.25rem}
+.tabs .tabic{display:block;line-height:1;margin-bottom:2px}
 .proj{border-left:6px solid var(--gold2)}
 .proj h2{font-size:1.3rem;line-height:1.25}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
-.kv div{background:#f1efe9;border-radius:10px;padding:8px}
+.kv div{background:#efefef;border-radius:10px;padding:8px}
 .kv b{display:block;color:var(--green)}
 .choice{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:var(--radius);padding:13px;margin:9px 0;cursor:pointer;font-size:.98rem;line-height:1.45}
 .choice:hover{border-color:var(--gold)}
@@ -68,7 +68,7 @@ table{width:100%;border-collapse:collapse;font-size:.92rem;table-layout:fixed}
 td,th{overflow-wrap:break-word}
 table .btn{max-width:100%}
 td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
-.relbar{height:8px;background:#ddd8cb;border-radius:99px;width:100%;min-width:0;overflow:hidden}
+.relbar{height:8px;background:#dcdcdc;border-radius:99px;width:100%;min-width:0;overflow:hidden}
 .relbar i{display:block;height:100%;border-radius:99px;background:var(--green2)}
 .toast{background:#171717;color:#f5f5f5;border-radius:12px;padding:12px 14px;margin:12px 0;line-height:1.45}
 .toast.warn{background:#7a4a12}
@@ -111,9 +111,9 @@ p{margin:.55em 0}
 .btn{font-weight:650;padding:13px 18px;border-radius:12px;box-shadow:0 2px 6px rgba(20,60,35,.18)}
 .btn.small{font-size:.86rem;padding:9px 12px}
 .choice{line-height:1.55;padding:14px 15px;border-radius:14px;font-size:.97rem}
-.choice:active{border-color:var(--gold);background:#f7f5ef}
+.choice:active{border-color:var(--gold);background:#f5f5f5}
 .chip,.tag{font-weight:650;font-size:.76rem}
-.tag{background:#eae7de}
+.tag{background:#eaeaea}
 .kv div{padding:10px 12px;border-radius:12px}
 .kv b{font-size:1.05rem}
 table{font-size:.92rem}
@@ -122,7 +122,7 @@ td,th{padding:9px 7px;vertical-align:middle}
 .toast{line-height:1.6;padding:14px 16px;border-radius:14px}
 .tabs{padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(60,50,20,.08)}
 .tabs button{font-size:.8rem;font-weight:650;padding:9px 2px 11px}
-.tabs .ic{font-size:1.3rem;margin-bottom:2px}
+.tabs .tabic .ic{width:1.55em;height:1.55em;vertical-align:0}
 input[type=text],select,textarea{font-size:1rem;line-height:1.4;border-radius:12px}
 label{font-weight:650}
 .party{border-radius:16px;padding:15px}
@@ -149,13 +149,13 @@ footer{font-size:.82rem;line-height:1.6}
 #transition p{opacity:.92;margin:.4em 0}
 #transition .big{font-size:1.15rem;font-weight:700;color:var(--gold2)}
 #transition .loadbar{height:8px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;margin:20px auto 10px;max-width:300px}
-#transition .loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),#f0ead8);border-radius:99px;animation:loadFill var(--dur,2.4s) linear forwards}
+#transition .loadbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold2),#ececec);border-radius:99px;animation:loadFill var(--dur,2.4s) linear forwards}
 #transition .tap{font-size:.8rem;opacity:.65}
 @keyframes transIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes gavel{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 @keyframes loadFill{from{width:0}to{width:100%}}
 .stat.pulse{animation:apPulse 1.2s ease 2;border-color:var(--gold)}
-@keyframes apPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07);background:#f3efe4}}
+@keyframes apPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07);background:#f0f0f0}}
 
 /* ===== tema cinza claro (padrão) + versão escura ===== */
 :root{--bg:#f2f2f2;--card:#ffffff;--ink:#171717;--muted:#666666;--line:#dcdcdc;
@@ -276,7 +276,7 @@ body.dark .ic,.topbar .ic,#transition .ic,#voteAnim .ic,.toast .ic{filter:invert
 .btn .ic{filter:invert(1)}
 .btn.ghost .ic{filter:none}
 body.dark .btn.ghost .ic{filter:invert(1)}
-.tabs .ic{width:1.35em;height:1.35em}
+
 .tuticon .ic{width:1em;height:1em}
 </style>
 </head>
@@ -1143,7 +1143,7 @@ function hemicycle(){
     for(let i=0;i<n;i++){
       const ang=Math.PI-(i/(n-1))*Math.PI;
       const x=160+rad*Math.cos(ang), y=118-rad*Math.sin(ang)*0.82;
-      svg+="<circle cx='"+x.toFixed(1)+"' cy='"+y.toFixed(1)+"' r='8' fill='"+seats[idx++]+"' stroke='#fffdf7' stroke-width='1.5'/>";
+      svg+="<circle cx='"+x.toFixed(1)+"' cy='"+y.toFixed(1)+"' r='8' fill='"+seats[idx++]+"' stroke='#ffffff' stroke-width='1.5'/>";
     }
   });
   return "<div class='hemi'><svg width='320' height='128' viewBox='0 0 320 128' role='img' aria-label='Plenário com 38 cadeiras'>"+svg+"</svg><div class='small muted'>Plenário: 38 cadeiras · você é o ponto dourado</div></div>";
@@ -1417,7 +1417,7 @@ function render(){
   else h+=renderMandato();
   h+="<nav class='tabs'>"
     +[["plenario","<i class='ic ic-landmark'></i>","Plenário"],["projetos","<i class='ic ic-file'></i>","Projetos"],["articulacao","<i class='ic ic-people'></i>","Articulação"],["mandato","<i class='ic ic-person'></i>","Mandato"]]
-      .map(t=>"<button class='"+(tab===t[0]?"on":"")+"' onclick=\"tab='"+t[0]+"';render()\"><span class='ic'>"+t[1]+"</span>"+t[2]+"</button>").join("")
+      .map(t=>"<button class='"+(tab===t[0]?"on":"")+"' onclick=\"tab='"+t[0]+"';render()\"><span class='tabic'>"+t[1]+"</span>"+t[2]+"</button>").join("")
     +"</nav>";
   $("app").innerHTML=h;
   window.scrollTo(0,0);
