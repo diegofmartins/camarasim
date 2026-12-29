@@ -427,6 +427,7 @@ let tab="plenario";
 let toastMsg="";
 const $=id=>document.getElementById(id);
 const party=id=>PARTIES.find(p=>p.id===id);
+function seatsOf(id){return (S&&S.seats&&S.seats[id])||party(id).cadeiras;}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const ri=(a,b)=>Math.floor(rnd(a,b+1));
@@ -511,7 +512,7 @@ function startGame(){
     session:1,approval:52,execSupport:50+(b?b.exec:0),ap:5,presentedThisWeek:false,
     relations:{},npcs:genNPCs(p.id),queue:[],pauta:[],pautaObjs:{},pautaIdx:0,phase:"pauta",
     lastResult:null,pressQ:null,pressIdx:0,speechLog:"",
-    credits:{},usedTitles:[],absent:[],loaSent:false,sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
+    credits:{},usedTitles:[],absent:[],loaSent:false,seats:Object.fromEntries(PARTIES.map(q=>[q.id,q.cadeiras])),usedNames:[],sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
     log:["Mandato iniciado. Boa sorte, vereador(a)!"],finished:false,term:1};
   for(const q of PARTIES){
     let r=q.id===p.id?35:0;
@@ -689,7 +690,7 @@ function castVote(playerVote){
   const proj=currentProj(); if(!proj) return;
   const byParty={};
   let sim=playerVote==="sim"?1:0, nao=playerVote==="nao"?1:0, abst=playerVote==="abstencao"?1:0;
-  for(const p of PARTIES) byParty[p.id]={sim:0,nao:0,abst:0,absent:0,total:p.cadeiras};
+  for(const p of PARTIES) byParty[p.id]={sim:0,nao:0,abst:0,absent:0,total:seatsOf(p.id)};
   byParty[S.partyId][playerVote==="sim"?"sim":playerVote==="nao"?"nao":"abst"]++;
   const votes=[playerVote==="sim"?"sim":playerVote==="nao"?"nao":"abst"];
   for(const n of S.npcs){
@@ -948,13 +949,113 @@ function suggestTitle(){
 }
 function reelectionProb(){
   let p=-18+S.approval*0.85+S.stats.laws*1.6+S.stats.presented*0.8+S.stats.lobby*0.15+S.stats.speeches*0.3;
-  p+=(party(S.partyId).cadeiras-6)*0.8+(S.execSupport-50)*0.08;
+  p+=(seatsOf(S.partyId)-6)*0.8+(S.execSupport-50)*0.08;
   return Math.round(clamp(p,3,97));
 }
+
+const NEW_FIRST=["Almerindo","Benedita","Cacilda","Damião","Elpídio","Firmina","Galdino","Hortência","Inácio","Jandira","Laudelino","Madalena","Nicanor","Ondina","Porfírio","Quitéria","Rufino","Salomé","Teodora","Ubaldo","Vitalina","Zacarias","Anacleto","Belarmina","Cipriano","Doralina","Estanislau","Florinda","Godofredo","Hermenegildo"];
+const NEW_LAST=["Abacaxi","Bananada","Cuscuz","Dendê","Empadinha","Farofa","Goiabada","Hortelã","Inhame","Jiló","Kibe","Lentilha","Mandioca","Nabo","Omelete","Pamonha","Queijadinha","Rapadura","Sagu","Tapioca","Uva-Passa","Vatapá","Xerém","Zabumba","Alfajor","Brigadeiro","Cocada","Doce de Leite","Esfiha","Feijoada"];
+function freshName(){
+  S.usedNames=S.usedNames||S.npcs.map(n=>n.nome);
+  for(let i=0;i<200;i++){
+    const nome=pick(NEW_FIRST)+" "+pick(NEW_LAST);
+    if(!S.usedNames.includes(nome)&&nome!==S.playerName){S.usedNames.push(nome);return nome;}
+  }
+  const nome="Novato "+Math.floor(Math.random()*900+100); S.usedNames.push(nome); return nome;
+}
+function initialRelation(partyId){
+  const p=party(S.partyId), q=party(partyId);
+  if(q.id===p.id)return 35;
+  if(p.bloco&&q.bloco===p.bloco)return 16;
+  if(p.bloco&&q.bloco&&q.bloco!==p.bloco)return -12;
+  return 4;
+}
+function renewChamber(){
+  const oldSeats={...Object.fromEntries(PARTIES.map(q=>[q.id,seatsOf(q.id)]))};
+  /* nova composição: cada partido oscila, total continua 38, mínimo 2 */
+  let newSeats={...oldSeats}, guard=0;
+  do{
+    newSeats={...oldSeats};
+    for(const q of PARTIES){
+      const r=Math.random();
+      const swing=r<0.18?-2:r<0.42?-1:r<0.62?0:r<0.86?1:2;
+      newSeats[q.id]=Math.max(2,Math.min(15,oldSeats[q.id]+swing));
+    }
+    let total=Object.values(newSeats).reduce((a,b)=>a+b,0);
+    while(total!==38){
+      const q=pick(PARTIES);
+      if(total<38&&newSeats[q.id]<15){newSeats[q.id]++;total++;}
+      else if(total>38&&newSeats[q.id]>2){newSeats[q.id]--;total--;}
+    }
+    guard++;
+  }while(PARTIES.filter(q=>newSeats[q.id]!==oldSeats[q.id]).length<2&&guard<20);
+  /* renovação de ~30% das cadeiras de colegas (37): 9 a 13 caras novas */
+  const targetNew=ri(9,13);
+  const departed=[], newcomers=[], keptByParty={};
+  let gains=0;
+  for(const q of PARTIES){
+    const targetNpc=newSeats[q.id]-(q.id===S.partyId?1:0);
+    const incumbents=S.npcs.filter(n=>n.partyId===q.id).sort(()=>Math.random()-0.5);
+    const keep=Math.min(incumbents.length,targetNpc);
+    keptByParty[q.id]=incumbents.slice(0,keep);
+    departed.push(...incumbents.slice(keep));
+    gains+=Math.max(0,targetNpc-incumbents.length);
+  }
+  /* completar a renovação trocando veteranos por estreantes */
+  let replacements=Math.max(0,targetNew-gains);
+  const pools=PARTIES.map(q=>q.id).filter(id=>keptByParty[id].length>1);
+  while(replacements>0&&pools.length){
+    const id=pick(pools);
+    if(keptByParty[id].length<=1){pools.splice(pools.indexOf(id),1);continue;}
+    departed.push(keptByParty[id].pop());
+    replacements--;
+  }
+  const newNpcs=[];
+  for(const q of PARTIES){
+    const targetNpc=newSeats[q.id]-(q.id===S.partyId?1:0);
+    newNpcs.push(...keptByParty[q.id]);
+    while(newNpcs.filter(n=>n.partyId===q.id).length<targetNpc){
+      const novo={nome:freshName(),partyId:q.id,afin:0,novo:true};
+      newcomers.push(novo); newNpcs.push(novo);
+    }
+    /* relação com o partido recomeça proporcionalmente às caras novas */
+    const share=targetNpc?newcomers.filter(n=>n.partyId===q.id).length/Math.max(1,newSeats[q.id]):0;
+    S.relations[q.id]=Math.round((S.relations[q.id]||0)*(1-share)+initialRelation(q.id)*share);
+  }
+  /* projetos de quem não se reelegeu são arquivados */
+  const gone=new Set(departed.map(n=>n.nome));
+  const archived=S.queue.filter(pr=>gone.has(pr.authorName)&&!pr.executivo);
+  S.queue=S.queue.filter(pr=>!gone.has(pr.authorName)||pr.executivo);
+  S.npcs=newNpcs; S.seats=newSeats;
+  return {oldSeats,newSeats,departed,newcomers,archived};
+}
 function continueTerm(){
+  const r=renewChamber();
   S.session=1; S.term++; S.finished=false; S.phase="pauta"; S.ap=5; S.presentedThisWeek=false;
-  buildPauta(); toast("🎉 Novo mandato, mesma Câmara: mais 12 semanas (36 sessões). A oposição já está de olho…");
+  S.loaSent=false; S.usedTitles=S.queue.map(p=>p.title);
+  S.stats={laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0};
+  while(S.queue.filter(p=>p.readySession<=1).length<6){
+    const ap=pick(PARTIES); const aut=pick(S.npcs.filter(n=>n.partyId===ap.id))||{nome:"Colega"};
+    const pr=genProject(ap.id,aut.nome); pr.readySession=1; S.queue.push(pr);
+  }
+  for(const pr of S.queue) if(pr.readySession>2)pr.readySession=ri(1,2);
+  buildPauta();
+  S.log.unshift("Novo mandato ("+S.term+"º): "+r.newcomers.length+" vereadores novos, "+r.archived.length+" projeto(s) de não reeleitos arquivado(s).");
+  toast("🎉 Novo mandato! Câmara renovada: "+r.newcomers.length+" caras novas de 38 cadeiras.");
   save(); render();
+  let h="<div class='modal'><div class='box'><h2>🗳️ Nova Câmara — "+S.term+"º mandato</h2>"
+    +"<p>A eleição renovou <b>"+r.newcomers.length+" das 38 cadeiras</b> (~"+Math.round(r.newcomers.length/38*100)+"%). Quem chegou agora começa a relação com você <b>do zero</b> — articule para conhecer os novos colegas.</p>"
+    +"<table><colgroup><col style='width:34%'><col style='width:22%'><col style='width:22%'><col style='width:22%'></colgroup>"
+    +"<tr><th>Partido</th><th>Antes</th><th>Agora</th><th>Variação</th></tr>";
+  for(const q of PARTIES){
+    const d=r.newSeats[q.id]-r.oldSeats[q.id];
+    h+="<tr><td>"+chip(q.id)+"</td><td>"+r.oldSeats[q.id]+"</td><td><b>"+r.newSeats[q.id]+"</b></td><td>"+(d>0?"▲ +"+d:d<0?"▼ "+d:"—")+"</td></tr>";
+  }
+  h+="</table><p class='small'><b>Estreantes:</b> "+r.newcomers.map(n=>esc(n.nome)+" ("+party(n.partyId).sigla+")").join(", ")+".</p>"
+    +"<p class='small muted'>Não se reelegeram: "+r.departed.map(n=>esc(n.nome)).join(", ")+"."
+    +(r.archived.length?" Os projetos deles na fila foram arquivados ("+r.archived.length+"): "+r.archived.map(pr=>"“"+esc(pr.title)+"”").join("; ")+".":" Nenhum projeto deles estava na fila.")
+    +"</p><div class='btnrow'><button class='btn gold' onclick='closeModal()'>🏛️ Começar o novo mandato</button></div></div></div>";
+  $("modal").innerHTML=h;
 }
 function resetGame(){
   if(!confirm("Começar um novo jogo? O mandato atual será apagado."))return;
@@ -968,7 +1069,7 @@ function chip(partyId){const p=party(partyId);return "<span class='chip' style='
 function hemicycle(){
   /* 38 cadeiras em 3 fileiras semicirculares, cor por partido; jogador dourado */
   const seats=[]; let playerPlaced=false;
-  for(const p of PARTIES) for(let i=0;i<p.cadeiras;i++){
+  for(const p of PARTIES) for(let i=0;i<seatsOf(p.id);i++){
     if(p.id===S.partyId&&!playerPlaced){seats.push("#8a6d3b");playerPlaced=true;}
     else seats.push(p.cor);
   }
@@ -1108,7 +1209,7 @@ function lobbySupportPrompt(projId){
   const proj=findProj(projId); if(!proj)return;
   let h="<div class='box'><h2>📣 Pedir apoio a qual partido?</h2><p class='muted'>“"+esc(proj.title)+"” — custa 2 pontos de articulação.</p>";
   for(const p of PARTIES){
-    h+="<button class='choice' onclick=\"closeModal();lobbySupport('"+projId+"','"+p.id+"')\">"+chip(p.id)+" <b>"+p.nome+"</b> · "+p.cadeiras+" cadeiras · relação "+Math.round(S.relations[p.id])+"</button>";
+    h+="<button class='choice' onclick=\"closeModal();lobbySupport('"+projId+"','"+p.id+"')\">"+chip(p.id)+" <b>"+p.nome+"</b> · "+seatsOf(p.id)+" cadeiras · relação "+Math.round(S.relations[p.id])+"</button>";
   }
   h+="<div class='btnrow'><button class='btn ghost' onclick='closeModal()'>Cancelar</button></div></div>";
   $("modal").innerHTML="<div class='modal'>"+h+"</div>";
@@ -1188,7 +1289,7 @@ function renderSetup(){
 }
 function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=party(id).bloco;renderSetup();}
 function tryStart(){setup.nome=$("suName").value;if(setup.partyId)startGame();}
-function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];S.loaSent=!!S.loaSent;tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
+function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];S.loaSent=!!S.loaSent;S.seats=S.seats||Object.fromEntries(PARTIES.map(q=>[q.id,q.cadeiras]));S.usedNames=S.usedNames||S.npcs.map(n=>n.nome);tab="plenario";toast("💾 Mandato restaurado na sessão "+S.session+".");render();}}
 const TUTORIAL=[
  {icon:"🗳️",title:"Bem-vindo ao mandato!",body:"Você é vereador(a) em início de mandato numa Câmara fictícia de <b>38 cadeiras e 6 partidos</b>. São <b>12 semanas, 3 sessões por semana</b> (segunda, terça e quarta) — 36 sessões até a eleição.<br><br>Seu objetivo: aprovar leis, cuidar da <b>aprovação do eleitorado</b> e terminar bem avaliado para se <b>reeleger</b>. A chance de reeleição fica sempre visível no painel."},
  {icon:"🏛️",title:"A sessão e a pauta",body:"Cada sessão tem uma <b>pauta com até 2 projetos</b>. Esgotou a pauta, a sessão encerra e começa o próximo dia — uma tela de transição mostra a troca e restabelece sua articulação.<br><br>Projeto aprovado no <b>1º turno</b> volta na sessão seguinte; aprovado no <b>2º turno</b>, vira lei. Rejeitado, sai da fila."},
@@ -1238,7 +1339,7 @@ function showHelp(){
   +"<p><b>Projetos:</b> apresente 1 projeto seu por semana e faça lobby antes de ele ir à pauta.</p>"
   +"<p><b>Pedidos de voto:</b> antes de algumas votações, o autor (ou o líder do governo, nos projetos do prefeito) pede seu voto. Prometer e cumprir gera crédito cobrado no seu próximo projeto; quebrar a palavra custa relação. Apoiar projeto fora da sua base ideológica mexe com sua aprovação. A pauta também traz projetos polêmicos e inofensivos — barulho garantido, voto imprevisível. E uma vez por ano, no terço final do mandato (semana 9), o prefeito envia a Lei Orçamentária Anual (LOA): a base se mobiliza e rejeitar o orçamento gera crise com o Executivo.</p>"
   +"<p><b>Imprensa:</b> ao fim de cada semana, responda à coletiva — afeta aprovação e parcerias.</p>"
-  +"<p><b>Reeleição:</b> aprovação, leis, presença e articulação contam. O jogo salva sozinho neste aparelho.</p>"
+  +"<p><b>Reeleição:</b> aprovação, leis, presença e articulação contam. Reeleito, o novo mandato renova ~30% das cadeiras: partidos ganham e perdem vereadores, os estreantes começam a relação do zero e os projetos de quem não se reelegeu são arquivados. O jogo salva sozinho neste aparelho.</p>"
   +"<div class='btnrow'><button class='btn ghost' onclick='showTutorial(0)'>🎓 Ver o tutorial</button><button class='btn gold' onclick='closeModal()'>Entendi</button></div></div></div>";
 }
 function closeModal(){$("modal").innerHTML="";}
