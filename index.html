@@ -142,7 +142,7 @@ footer{font-size:.82rem;line-height:1.6}
 
 /* ===== transição entre itens/sessões ===== */
 #transition{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
-  background:linear-gradient(180deg,#232e38,#0f2f1d);color:#ece7da;text-align:center;padding:24px;cursor:pointer}
+  background:linear-gradient(180deg,#232e38,#141c24);color:#ece7da;text-align:center;padding:24px;cursor:pointer}
 #transition .box{max-width:420px;width:100%;animation:transIn .45s ease both}
 #transition .icon{font-size:3rem;display:block;margin-bottom:10px;animation:gavel 1s ease infinite alternate}
 #transition h2{font-size:1.6rem;margin:0 0 8px;color:#fff}
@@ -194,6 +194,31 @@ body.dark .modal{background:rgba(0,0,0,.65)}
 body.dark .tutbar{background:#333d45}
 .tutbar i{display:block;height:100%;background:linear-gradient(90deg,#43586b,#c4a35f);border-radius:99px;transition:width .35s}
 .tuticon{font-size:2.6rem;display:block;text-align:center;margin:6px 0}
+
+/* ===== animação de computação dos votos ===== */
+#voteAnim{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#232e38,#141c24);color:#ece7da;text-align:center;padding:24px;cursor:pointer}
+#voteAnim .box{max-width:440px;width:100%;animation:transIn .4s ease both}
+#voteAnim .icon{font-size:2.6rem;display:block;margin-bottom:6px;animation:gavel .8s ease infinite alternate}
+#voteAnim h2{font-size:1.45rem;margin:0 0 4px;color:#fff}
+#voteAnim .proj{opacity:.85;font-size:.95rem;margin:0 0 16px}
+.va-counters{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.va-counters>div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px 6px;flex:1;max-width:120px}
+.va-counters b{font-size:2rem;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
+.va-counters span{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.va-sim b{color:#8fc7a8}.va-nao b{color:#e08a7a}.va-abst b{color:#c9bb96}
+.va-need{font-size:.9rem;opacity:.9;margin:2px 0 14px}
+.va-need b{color:#c4a35f}
+.va-seats{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;max-width:340px;margin:0 auto}
+.va-dot{width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);
+  transition:background .25s,transform .25s,border-color .25s}
+.va-dot.pop{transform:scale(1.35)}
+.va-dot.sim{background:#5d9a7a;border-color:#8fc7a8}
+.va-dot.nao{background:#b45a4a;border-color:#e08a7a}
+.va-dot.abst{background:#a99a72;border-color:#c9bb96}
+.va-dot.absent{background:transparent;border-style:dashed;opacity:.55}
+.va-status{margin-top:16px;font-size:.95rem;min-height:1.4em}
+#voteAnim .tap{font-size:.8rem;opacity:.6;margin-top:6px}
 </style>
 </head>
 <body>
@@ -210,6 +235,7 @@ body.dark .tutbar{background:#333d45}
 </footer>
 <div id="modal"></div>
 <div id="transition" onclick="hideTransition()"></div>
+<div id="voteAnim" onclick="skipVoteAnim()"></div>
 <script>
 "use strict";
 /* ============ DADOS ============ */
@@ -655,13 +681,14 @@ function castVote(playerVote){
   let sim=playerVote==="sim"?1:0, nao=playerVote==="nao"?1:0, abst=playerVote==="abstencao"?1:0;
   for(const p of PARTIES) byParty[p.id]={sim:0,nao:0,abst:0,absent:0,total:p.cadeiras};
   byParty[S.partyId][playerVote==="sim"?"sim":playerVote==="nao"?"nao":"abst"]++;
+  const votes=[playerVote==="sim"?"sim":playerVote==="nao"?"nao":"abst"];
   for(const n of S.npcs){
-    if(isAbsent(n)){byParty[n.partyId].absent++;continue;}
+    if(isAbsent(n)){byParty[n.partyId].absent++;votes.push("absent");continue;}
     const pr=clamp(voteProb(proj,n.partyId)+n.afin/400,0.02,0.98);
     const pa=abstainProb(proj,n.partyId,pr), r=Math.random();
-    if(r<pa){abst++;byParty[n.partyId].abst++;}
-    else if(r<pa+pr*(1-pa)){sim++;byParty[n.partyId].sim++;}
-    else{nao++;byParty[n.partyId].nao++;}
+    if(r<pa){abst++;byParty[n.partyId].abst++;votes.push("abst");}
+    else if(r<pa+pr*(1-pa)){sim++;byParty[n.partyId].sim++;votes.push("sim");}
+    else{nao++;byParty[n.partyId].nao++;votes.push("nao");}
   }
   S.stats.votes++;
   S.sessStats=S.sessStats||{voted:0,approved:0,laws:0};
@@ -712,8 +739,56 @@ function castVote(playerVote){
   if(playerVote==="nao"&&proj.pop>=75){S.approval=clamp(S.approval-1,5,92);effect+=" Você votou contra projeto popular: aprovação -1%.";}
   if(playerVote==="sim"&&proj.pop>=75&&approved){S.approval=clamp(S.approval+0.25,5,92);}
   S.lastResult={proj:{title:proj.title,theme:proj.theme,turn:approved&&proj.turn===2?2:(proj.turn===2?2:1),authorName:proj.authorName,authorParty:proj.authorParty},
-    sim,nao,abst,special:!!proj.special,absent:(S.absent||[]).length,present:presentCount(),need,approved,byParty,effect,playerVote};
-  S.phase="result"; save(); render();
+    sim,nao,abst,votes,special:!!proj.special,absent:(S.absent||[]).length,present:presentCount(),need,approved,byParty,effect,playerVote};
+  S.phase="result"; save(); showVoteAnim();
+}
+
+let voteAnimTimer=null,voteAnimDone=false;
+function showVoteAnim(){
+  const r=S.lastResult, el=$("voteAnim");
+  if(!r||!r.votes||!el){render();return;}
+  voteAnimDone=false;
+  const order=[...r.votes];
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  el.innerHTML="<div class='box'><span class='icon'>🗳️</span>"
+    +"<h2>Computando os votos…</h2>"
+    +"<p class='proj'>"+esc(r.proj.title)+" · "+r.proj.turn+"º turno</p>"
+    +"<div class='va-counters'>"
+    +"<div class='va-sim'><b id='vaSim'>0</b><span>SIM</span></div>"
+    +"<div class='va-nao'><b id='vaNao'>0</b><span>NÃO</span></div>"
+    +"<div class='va-abst'><b id='vaAbst'>0</b><span>Abstenções</span></div></div>"
+    +"<p class='va-need'>Necessários <b>"+r.need+" votos</b> · "+r.present+" presentes"+(r.absent?" · "+r.absent+" ausente(s)":"")+"</p>"
+    +"<div class='va-seats'>"+order.map((v,i)=>"<span class='va-dot' id='vaDot"+i+"'></span>").join("")+"</div>"
+    +"<p class='va-status' id='vaStatus'>Apurando voto a voto…</p>"
+    +"<p class='tap'>toque para pular</p></div>";
+  el.style.display="flex";
+  let i=0; const c={sim:0,nao:0,abst:0};
+  const step=()=>{
+    if(voteAnimDone)return;
+    if(i>=order.length){finishVoteAnim(r);return;}
+    const v=order[i], dot=$("vaDot"+i);
+    if(dot){dot.classList.add(v,"pop");setTimeout(()=>dot.classList.remove("pop"),220);}
+    if(c[v]!==undefined){c[v]++;const n=$("va"+(v==="sim"?"Sim":v==="nao"?"Nao":"Abst"));if(n)n.textContent=c[v];}
+    i++;
+    const st=$("vaStatus");
+    if(st&&c.sim>=r.need&&!st.dataset.hit){st.dataset.hit="1";st.textContent="🎉 Atingiu os "+r.need+" votos necessários!";}
+    voteAnimTimer=setTimeout(step,55);
+  };
+  voteAnimTimer=setTimeout(step,350);
+}
+function finishVoteAnim(r){
+  if(voteAnimDone)return; voteAnimDone=true;
+  if(voteAnimTimer)clearTimeout(voteAnimTimer);
+  const st=$("vaStatus");
+  if(st)st.textContent=r.approved?"✅ Aprovado!":"❌ Rejeitado.";
+  setTimeout(()=>{const el=$("voteAnim");if(el)el.style.display="none";render();},750);
+}
+function skipVoteAnim(){
+  if(voteAnimDone||!S||!S.lastResult)return;
+  voteAnimDone=true;
+  if(voteAnimTimer)clearTimeout(voteAnimTimer);
+  const el=$("voteAnim"); if(el)el.style.display="none";
+  render();
 }
 let transTimer=null;
 function showTransition(icon,title,lines,ms){
