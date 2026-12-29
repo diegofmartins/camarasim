@@ -493,6 +493,7 @@ function ensureAuthorDefense(proj){
 
 /* ============ ESTADO ============ */
 const SAVE_KEY="plenarioSimV1";
+const BACKUP_KEY="plenarioSimV1Backup";
 let S=null;               /* estado do jogo */
 let setup={nome:"",partyId:null,blocId:null};
 let tab="plenario";
@@ -507,8 +508,19 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 let uidC=1;
 const uid=()=>"p"+(uidC++)+"_"+Date.now().toString(36);
 
-function save(){ if(S) try{localStorage.setItem(SAVE_KEY,JSON.stringify(S));}catch(e){} }
+function progressOf(x){return x?((x.term||1)-1)*36+(x.session||1):0;}
+function save(){
+  if(!S)return;
+  try{
+    const prev=loadSave(), bak=loadBackup();
+    /* nunca perder o ponto mais distante: ele fica guardado no backup */
+    const furthest=[prev,bak,S].filter(Boolean).sort((a,b)=>progressOf(b)-progressOf(a))[0];
+    if(furthest)localStorage.setItem(BACKUP_KEY,JSON.stringify(furthest));
+    localStorage.setItem(SAVE_KEY,JSON.stringify(S));
+  }catch(e){}
+}
 function loadSave(){ try{const r=localStorage.getItem(SAVE_KEY); return r?JSON.parse(r):null;}catch(e){return null;} }
+function loadBackup(){ try{const r=localStorage.getItem(BACKUP_KEY); return r?JSON.parse(r):null;}catch(e){return null;} }
 function toast(m){toastMsg=m;}
 
 function genNPCs(playerPartyId){
@@ -1234,7 +1246,7 @@ function continueTerm(){
 }
 function resetGame(){
   if(!confirm("Começar um novo jogo? O mandato atual será apagado."))return;
-  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
+  try{localStorage.removeItem(SAVE_KEY);localStorage.removeItem(BACKUP_KEY);}catch(e){}
   S=null; setup={nome:"",partyId:null,blocId:null}; tab="plenario"; toastMsg=""; render();
 }
 
@@ -1537,8 +1549,11 @@ function renderSetup(){
     +"Apresente projetos, articule nos corredores, discurse no plenário, responda à imprensa e tente se reeleger.</p>"
     +"<p class='muted'><b>Como funciona:</b> cada sessão tem uma pauta; projeto aprovado no 1º turno volta na sessão seguinte para o 2º — aprovado de novo, vira lei. "
     +"Aprova a maioria dos presentes (com casa cheia, 20 votos; faltas abaixam esse número — projetos especiais pedem 2/3 dos presentes). Você tem 5 pontos de articulação <i class='ic ic-people'></i> por sessão.</p>";
+  const bak=loadBackup();
   if(saved) h+="<div class='toast'><i class='ic ic-floppy'></i> Há um mandato salvo (sessão "+saved.session+"/36, "+esc(saved.playerName)+").</div>"
     +"<div class='btnrow'><button class='btn gold' onclick='continueSaved()'><i class='ic ic-play'></i> Continuar mandato salvo</button></div>";
+  if(bak&&progressOf(bak)>progressOf(saved)) h+="<div class='toast'><i class='ic ic-warning'></i> Encontramos um backup mais avançado: sessão "+bak.session+"/36 (semana "+Math.ceil(bak.session/3)+"), "+esc(bak.playerName)+".</div>"
+    +"<div class='btnrow'><button class='btn gold' onclick='continueBackup()'><i class='ic ic-floppy'></i> Restaurar backup da sessão "+bak.session+"</button></div>";
   h+="<label>Seu nome de vereador(a)</label><input type='text' id='suName' maxlength='40' placeholder='Ex.: Alex do Bairro' value='"+esc(setup.nome)+"'>"
     +"<h3>1) Escolha seu partido</h3><div class='partygrid'>";
   for(const p of PARTIES){
@@ -1560,8 +1575,15 @@ function renderSetup(){
   $("app").innerHTML=h;
 }
 function chooseParty(id){setup.nome=$("suName")?$("suName").value:setup.nome;setup.partyId=id;setup.blocId=party(id).bloco;renderSetup();}
-function tryStart(){setup.nome=$("suName").value;if(setup.partyId)startGame();}
-function continueSaved(){const s=loadSave();if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];S.loaSent=!!S.loaSent;S.seats=S.seats||Object.fromEntries(PARTIES.map(q=>[q.id,q.cadeiras]));S.usedNames=S.usedNames||S.npcs.map(n=>n.nome);tab="plenario";toast("<i class='ic ic-floppy'></i> Mandato restaurado na sessão "+S.session+".");render();}}
+function tryStart(){
+  setup.nome=$("suName").value; if(!setup.partyId)return;
+  const saved=loadSave();
+  if(saved&&progressOf(saved)>1&&!confirm("Já existe um mandato salvo na sessão "+saved.session+" (semana "+Math.ceil(saved.session/3)+"). Começar um novo apaga esse progresso. Continuar mesmo assim?"))return;
+  startGame();
+}
+function continueSaved(){continueFrom(loadSave());}
+function continueBackup(){continueFrom(loadBackup());}
+function continueFrom(s){if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];S.loaSent=!!S.loaSent;S.seats=S.seats||Object.fromEntries(PARTIES.map(q=>[q.id,q.cadeiras]));S.usedNames=S.usedNames||S.npcs.map(n=>n.nome);tab="plenario";toast("<i class='ic ic-floppy'></i> Mandato restaurado na sessão "+S.session+".");render();}}
 const TUTORIAL=[
  {icon:"<i class='ic ic-ballot'></i>",title:"Bem-vindo ao mandato!",body:"Você é vereador(a) em início de mandato numa Câmara fictícia de <b>38 cadeiras e 6 partidos</b>. São <b>12 semanas, 3 sessões por semana</b> (segunda, terça e quarta) — 36 sessões até a eleição.<br><br>Seu objetivo: aprovar leis, cuidar da <b>aprovação do eleitorado</b> e terminar bem avaliado para se <b>reeleger</b>. A chance de reeleição fica sempre visível no painel."},
  {icon:"<i class='ic ic-landmark'></i>",title:"A sessão e a pauta",body:"Cada sessão tem uma <b>pauta com até 2 projetos</b>. Esgotou a pauta, a sessão encerra e começa o próximo dia — uma tela de transição mostra a troca e restabelece sua articulação.<br><br>Projeto aprovado no <b>1º turno</b> volta na sessão seguinte; aprovado no <b>2º turno</b>, vira lei. Rejeitado, sai da fila."},
@@ -1631,7 +1653,11 @@ function render(){
   window.scrollTo(0,0);
 }
 applyTheme();
-render();
+(function(){
+  const saved=loadSave(), bak=loadBackup();
+  const best=[saved,bak].filter(Boolean).sort((a,b)=>progressOf(b)-progressOf(a))[0];
+  if(best)continueFrom(best); else render();
+})();
 </script>
 </body>
 </html>
