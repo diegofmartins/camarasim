@@ -801,7 +801,7 @@ function castVote(playerVote){
   S.sessStats=S.sessStats||{voted:0,approved:0,laws:0};
   S.sessStats.voted++; if(sim>=neededVotes(proj))S.sessStats.approved++;
   if(sim>=neededVotes(proj)&&proj.turn===2)S.sessStats.laws++;
-  const need=neededVotes(proj), approved=sim>=need;
+  const need=neededVotes(proj), approved=sim>=need, turnVoted=proj.turn;
   let effect="";
   if(approved&&proj.turn===1){
     proj.turn=2; proj.readySession=S.session+1; proj.speechDone=false; proj.speechBonus={}; proj.askDone=false; proj.creditsApplied=false; proj.creditNote=null;
@@ -855,7 +855,7 @@ function castVote(playerVote){
   }
   if(playerVote==="nao"&&proj.pop>=75){S.approval=clamp(S.approval-1,5,92);effect+=" Você votou contra projeto popular: aprovação -1%.";}
   if(playerVote==="sim"&&proj.pop>=75&&approved){S.approval=clamp(S.approval+0.25,5,92);}
-  S.lastResult={proj:{title:proj.title,theme:proj.theme,turn:approved&&proj.turn===2?2:(proj.turn===2?2:1),authorName:proj.authorName,authorParty:proj.authorParty},
+  S.lastResult={proj:{title:proj.title,theme:proj.theme,turn:turnVoted,authorName:proj.authorName,authorParty:proj.authorParty},
     sim,nao,abst,votes,special:!!proj.special,absent:(S.absent||[]).length,present:presentCount(),need,approved,byParty,effect,playerVote};
   S.phase="result"; save(); showVoteAnim();
 }
@@ -1338,7 +1338,7 @@ function renderPlenario(){
   let h=hemicycle();
   if(S.phase==="result"&&S.lastResult){
     const r=S.lastResult;
-    h+="<div class='card'><h2>"+(r.approved?"<i class='ic ic-check'></i> Aprovado":"<i class='ic ic-xcircle'></i> Rejeitado")+" — "+r.proj.turn+"º turno</h2>"
+    h+="<div class='card'><h2>"+(r.approved?(r.proj.turn===1?"<i class='ic ic-check'></i> Aprovado em 1º turno":"<i class='ic ic-check'></i> Aprovado em 2º turno — virou lei"):"<i class='ic ic-xcircle'></i> Rejeitado no "+r.proj.turn+"º turno")+"</h2>"
       +"<p><b>"+esc(r.proj.title)+"</b><br><span class='muted'>"+THEMES[r.proj.theme].icon+" "+THEMES[r.proj.theme].label+" · autor(a) "+esc(r.proj.authorName)+" ("+party(r.proj.authorParty).sigla+") · seu voto: "+r.playerVote+"</span></p>"
       +"<div class='placar'><span class='sim'>"+r.sim+" SIM</span> × <span class='nao'>"+r.nao+" NÃO</span> <span class='abst'>· "+(r.abst||0)+" abstenções</span></div>"
       +"<p class='muted' style='text-align:center'>Eram necessários "+r.need+" votos — maioria dos "+(r.present||38)+" presentes"
