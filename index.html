@@ -520,7 +520,7 @@ function save(){
   try{
     const prev=loadSave(), bak=loadBackup();
     /* nunca perder o ponto mais distante: ele fica guardado no backup */
-    const furthest=[prev,bak,S].filter(Boolean).sort((a,b)=>progressOf(b)-progressOf(a))[0];
+    const furthest=[S,prev,bak].filter(Boolean).sort((a,b)=>progressOf(b)-progressOf(a))[0];
     if(furthest)localStorage.setItem(BACKUP_KEY,JSON.stringify(furthest));
     localStorage.setItem(SAVE_KEY,JSON.stringify(S));
   }catch(e){}
@@ -597,12 +597,13 @@ function genProject(authorPartyId,authorName){
   return proj;
 }
 function startGame(){
+  try{localStorage.removeItem(BACKUP_KEY);localStorage.removeItem(SAVE_KEY);}catch(e){}
   const p=party(setup.partyId), b=p.bloco?BLOCS[p.bloco]:null;
   S={version:1,playerName:setup.nome.trim()||"Vereador(a) Estreante",partyId:p.id,blocId:p.bloco,
     session:1,approval:52,execSupport:50+(b?b.exec:0),ap:5,presentedThisWeek:false,
     relations:{},npcs:genNPCs(p.id),queue:[],pauta:[],pautaObjs:{},pautaIdx:0,phase:"pauta",
     lastResult:null,pressQ:null,pressIdx:0,speechLog:"",
-    credits:{},usedTitles:[],absent:[],loaSent:false,seats:Object.fromEntries(PARTIES.map(q=>[q.id,q.cadeiras])),usedNames:[],sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
+    credits:{},usedTitles:[],absent:[],loaSent:false,seats:Object.fromEntries(PARTIES.map(q=>[q.id,q.cadeiras])),usedNames:[],sessStats:{voted:0,approved:0,laws:0},stats:{laws:0,ownLaws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0},
     log:["Mandato iniciado. Boa sorte, vereador(a)!"],finished:false,term:1};
   for(const q of PARTIES){
     let r=q.id===p.id?35:0;
@@ -717,15 +718,19 @@ function doSpeech(style){
   let apr=0; const notes=[];
   for(const p of PARTIES){
     let b=0;
-    if(style==="tecnico"){ b=(p.id==="ple"||p.id==="pgm")?0.07:(Math.abs(p.ideol)<1.5?0.04:0.01); apr+=0.08; }
-    if(style==="popular"){ b=0.03+(proj.pop-60)/400; apr+= (S.partyId==="pva"?0.45:0.28); }
-    if(style==="conciliacao"){ b=0.045; apr+=0.12; }
+    if(style==="tecnico"){ b=(p.id==="ple"||p.id==="pgm")?0.07:(Math.abs(p.ideol)<1.5?0.04:0.01); }
+    if(style==="popular"){ b=0.03+(proj.pop-60)/400; }
+    if(style==="conciliacao"){ b=0.045; }
     if(style==="ideologico"){
       const dist=Math.abs(p.ideol-party(S.partyId).ideol);
-      b=dist<1?0.10:(dist>3?-0.06:0.0); apr+= (S.partyId==="pdc"||S.partyId==="ptd")?0.3:0.12;
+      b=dist<1?0.10:(dist>3?-0.06:0.0);
     }
     proj.speechBonus[p.id]=(proj.speechBonus[p.id]||0)+b;
   }
+  apr=style==="popular"?(S.partyId==="pva"?0.7:0.55)
+     :style==="tecnico"?0.35
+     :style==="conciliacao"?0.45
+     :((S.partyId==="pdc"||S.partyId==="ptd")?0.55:0.4);
   S.approval=clamp(S.approval+apr,5,92);
   const txt=speechText(style,proj,proj.turn-1);
   S.speechLog="<i class='ic ic-mic'></i> <b>Seu discurso:</b> “"+esc(txt)+"”<br><span class='small'>Efeito: apoio estimado agora em <b>"+previewVotes(proj)+" votos</b> · aprovação "+(apr>=0?"+":"")+apr.toFixed(1)+"%.</span>";
@@ -774,7 +779,7 @@ function answerAsk(ans){
 }
 function applyCredits(proj){
   if(!canDefend(proj)||proj.creditsApplied) return;
-  proj.creditsApplied=true; S.credits=S.credits||{};
+  proj.creditsApplied=true; S.credits=S.credits||{}; if(S.stats&&S.stats.ownLaws===undefined)S.stats.ownLaws=Math.min(S.stats.laws||0,S.stats.presented||0);
   const used=[];
   for(const pid of Object.keys(S.credits)){
     const n=Math.min(S.credits[pid]||0,2);
@@ -808,7 +813,7 @@ function castVote(playerVote){
     S.queue.unshift(proj); S.stats.approved1++;
     effect=proj.loa?"<i class='ic ic-chart'></i> LOA aprovada em 1º turno! Volta na próxima sessão para o 2º turno — a articulação do orçamento continua.":"Aprovado em 1º turno! Volta na próxima sessão para o 2º turno.";
   }else if(approved&&proj.turn===2){
-    S.stats.laws++;
+    S.stats.laws++; if(isMine(proj)||proj.coauthor)S.stats.ownLaws=(S.stats.ownLaws||0)+1;
     let gain=(proj.pop-60)/25+(proj.authorParty===S.partyId?0.8:0)+(proj.coauthor?0.5:0);
     if(proj.polemico)gain+=rnd(-2.2,2.4);
     if(proj.loa)gain+=0.8;
@@ -826,7 +831,7 @@ function castVote(playerVote){
     S.log.unshift("Sessão "+S.session+": rejeitado — "+proj.title);
   }
   if(proj.promise){
-    const a=askerOf(proj); S.credits=S.credits||{};
+    const a=askerOf(proj); S.credits=S.credits||{}; if(S.stats&&S.stats.ownLaws===undefined)S.stats.ownLaws=Math.min(S.stats.laws||0,S.stats.presented||0);
     const npc=S.npcs.find(n=>n.nome===proj.authorName);
     if(proj.promise==="sim"&&playerVote==="sim"){
       S.credits[a.partyId]=(S.credits[a.partyId]||0)+1; S.stats.favors=(S.stats.favors||0)+1;
@@ -1142,7 +1147,8 @@ function suggestTitle(){
   else toast("<i class='ic ic-dice'></i> Todos os títulos de "+THEMES[theme].label+" já foram usados neste mandato. Escreva um título próprio!");
 }
 function reelectionProb(){
-  let p=-18+S.approval*0.85+S.stats.laws*1.6+S.stats.presented*0.8+S.stats.lobby*0.15+S.stats.speeches*0.3;
+  const own=S.stats.ownLaws||0, outras=Math.max(0,S.stats.laws-own);
+  let p=-18+S.approval*0.85+own*2.2+outras*0.15+S.stats.presented*0.5+S.stats.lobby*0.08+S.stats.speeches*0.15;
   p+=(seatsOf(S.partyId)-6)*0.8+(S.execSupport-50)*0.08;
   p-=Math.max(0,(S.term||1)-1)*4; /* desgaste: manter-se fica mais difícil a cada mandato */
   return Math.round(clamp(p,3,97));
@@ -1230,8 +1236,8 @@ function continueTerm(){
   const aprovAntes=S.approval;
   S.approval=clamp(52+(S.approval-52)*0.5,5,92);
   S.execSupport=clamp(50+(S.execSupport-50)*0.5,0,100);
-  S.loaSent=false; S.usedTitles=S.queue.map(p=>p.title);
-  S.stats={laws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0};
+  S.loaSent=false; S.advisor=null; S.electionWon=null; S.electionVotes=null; S.usedTitles=S.queue.map(p=>p.title);
+  S.stats={laws:0,ownLaws:0,approved1:0,rejected:0,speeches:0,lobby:0,votes:0,presented:0,press:0,coauth:0,favors:0};
   while(S.queue.filter(p=>p.readySession<=1).length<6){
     const ap=pick(PARTIES); const aut=pick(S.npcs.filter(n=>n.partyId===ap.id))||{nome:"Colega"};
     const pr=genProject(ap.id,aut.nome); pr.readySession=1; S.queue.push(pr);
@@ -1373,8 +1379,13 @@ function renderPlenario(){
     return h;
   }
   if(S.phase==="election"){
-    const rp=reelectionProb(), votes=Math.round(4000+rp*260+rnd(-800,800));
-    const won=rp>=45;
+    const rp=reelectionProb();
+    if(S.electionWon===undefined||S.electionWon===null){
+      S.electionWon=Math.random()*100<rp;
+      S.electionVotes=Math.round(4000+rp*260+rnd(-800,800));
+      save();
+    }
+    const votes=S.electionVotes, won=S.electionWon;
     h+="<div class='card' style='text-align:center'><h2><i class='ic ic-ballot'></i> Dia da eleição</h2>"
       +"<p>Após 36 sessões, <b>"+S.stats.laws+" leis</b> aprovadas, aprovação de <b>"+Math.round(S.approval)+"%</b> e chance estimada de <b>"+rp+"%</b>…</p>"
       +"<div class='placar'>"+votes.toLocaleString("pt-BR")+" votos</div>"
@@ -1491,11 +1502,12 @@ function advisorSummary(){
 }
 function acceptAdvice(i){
   const a=S.advisor&&S.advisor.items[i]; if(!a||a.done)return;
-  a.done=true; save();
+  const apAntes=S.ap;
   if(a.fn==="lobbyParty")lobbyParty(a.args[0]);
   else if(a.fn==="lobbySupport")lobbySupport(a.args[0],a.args[1]);
   else if(a.fn==="partnerNPC")partnerNPC(a.args[0]);
   else if(a.fn==="coauthor")coauthor(a.args[0]);
+  if(S.ap<apAntes){a.done=true;save();render();}
 }
 function advisorCard(){
   if(!S.advisor||S.advisor.session!==S.session){
@@ -1518,7 +1530,7 @@ function advisorCard(){
   return h+"</div>";
 }
 function renderArticulacao(){
-  S.credits=S.credits||{};
+  S.credits=S.credits||{}; if(S.stats&&S.stats.ownLaws===undefined)S.stats.ownLaws=Math.min(S.stats.laws||0,S.stats.presented||0);
   const credList=Object.keys(S.credits).filter(k=>S.credits[k]>0);
   let h=advisorCard();
   h+="<div class='card'><h2><i class='ic ic-card'></i> Créditos de voto a cobrar</h2>"
@@ -1603,7 +1615,7 @@ function tryStart(){
 }
 function continueSaved(){continueFrom(loadSave());}
 function continueBackup(){continueFrom(loadBackup());}
-function continueFrom(s){if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{};S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];S.loaSent=!!S.loaSent;S.seats=S.seats||Object.fromEntries(PARTIES.map(q=>[q.id,q.cadeiras]));S.usedNames=S.usedNames||S.npcs.map(n=>n.nome);tab="plenario";toast("<i class='ic ic-floppy'></i> Mandato restaurado na sessão "+S.session+".");render();}}
+function continueFrom(s){if(s){S=s;S.blocId=party(S.partyId).bloco;S.credits=S.credits||{}; if(S.stats&&S.stats.ownLaws===undefined)S.stats.ownLaws=Math.min(S.stats.laws||0,S.stats.presented||0);S.usedTitles=S.usedTitles||[];S.absent=S.absent||[];S.loaSent=!!S.loaSent;S.seats=S.seats||Object.fromEntries(PARTIES.map(q=>[q.id,q.cadeiras]));S.usedNames=S.usedNames||S.npcs.map(n=>n.nome);tab="plenario";toast("<i class='ic ic-floppy'></i> Mandato restaurado na sessão "+S.session+".");render();}}
 const TUTORIAL=[
  {icon:"<i class='ic ic-ballot'></i>",title:"Bem-vindo ao mandato!",body:"Você é vereador(a) em início de mandato numa Câmara fictícia de <b>38 cadeiras e 6 partidos</b>. São <b>12 semanas, 3 sessões por semana</b> (segunda, terça e quarta) — 36 sessões até a eleição.<br><br>Seu objetivo: aprovar leis, cuidar da <b>aprovação do eleitorado</b> e terminar bem avaliado para se <b>reeleger</b>. A chance de reeleição fica sempre visível no painel. Reeleito, a popularidade <b>esfria</b> e o desgaste de mandato pesa: manter-se fica mais difícil a cada mandato."},
  {icon:"<i class='ic ic-landmark'></i>",title:"A sessão e a pauta",body:"Cada sessão tem uma <b>pauta com até 2 projetos</b>. Esgotou a pauta, a sessão encerra e começa o próximo dia — uma tela de transição mostra a troca e restabelece sua articulação.<br><br>Projeto aprovado no <b>1º turno</b> volta na sessão seguinte; aprovado no <b>2º turno</b>, vira lei. Rejeitado, sai da fila."},
