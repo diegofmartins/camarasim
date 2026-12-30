@@ -1527,12 +1527,12 @@ function renderArticulacao(){
       +"<td>"+(p.id===S.partyId?"<span class='small muted'>seu partido</span>":"<button class='btn small' onclick=\"lobbyParty('"+p.id+"')\">Conversar<br><small>(1 <i class='ic ic-people'></i>)</small></button>")+"</td></tr>";
   }
   h+="</table><p class='small muted'>Apoio do Executivo: <b>"+Math.round(S.execSupport)+"%</b> (seu bloco: "+BLOCS[S.blocId].nome+").</p></div>";
-  h+="<div class='card'><h2><i class='ic ic-users'></i> Vereadores — afinidade</h2><p class='muted'>Cultivar afinidade custa 1 <i class='ic ic-people'></i>: é amizade, não aliança de sangue. Colega próximo <b>inclina</b> a votar com você, sem garantir nada — e a afinidade <b>sobe e desce</b>: esfria com o tempo, melhora quando você apoia o projeto dele(a) e piora quando vota contra.</p>";
+  h+="<div class='card'><h2><i class='ic ic-users'></i> Vereadores — afinidade</h2><p class='muted'>Conversar custa 1 <i class='ic ic-people'></i>: é amizade, não aliança de sangue. Colega próximo <b>inclina</b> a votar com você, sem garantir nada — e a afinidade <b>sobe e desce</b>: esfria com o tempo, melhora quando você apoia o projeto dele(a) e piora quando vota contra.</p>";
   const sorted=S.npcs.map((n,i)=>({n,i})).sort((a,b)=>b.n.afin-a.n.afin);
   for(const {n,i} of sorted){
     h+="<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:8px 0'>"
       +"<div>"+chip(n.partyId)+" <b>"+esc(n.nome)+"</b><br><span class='small muted'>afinidade "+Math.round(n.afin)+" · "+afinLabel(n.afin)+"</span><div class='relbar'><i style='width:"+clamp(50+n.afin,2,100)+"%'></i></div></div>"
-      +"<button class='btn small ghost' onclick='partnerNPC("+i+")'>Cultivar afinidade (1 <i class='ic ic-people'></i>)</button></div>";
+      +"<button class='btn small ghost' onclick='partnerNPC("+i+")'>Conversar (1 <i class='ic ic-people'></i>)</button></div>";
   }
   return h+"</div>";
 }
